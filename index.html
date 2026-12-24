@@ -1,0 +1,2700 @@
+<!DOCTYPE html>
+<html lang="vi" translate="no">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GHÉP TỪ: TOM &amp; JERRY</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      overflow-x: hidden;
+    }
+    .app {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 100vh;
+    }
+    .hud {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .hud-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .pill {
+      background: #0f172a;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .pill.warn { color: #fca5a5; border-color: #ef4444; }
+    select, button {
+      font-size: 18px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid #64748b;
+      background: #f8fafc;
+      color: #0f172a;
+      cursor: pointer;
+    }
+    button.primary {
+      background: #2563eb;
+      border-color: #3b82f6;
+      color: #fff;
+    }
+    button.primary:hover { background: #1d4ed8; }
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      min-height: 360px;
+      background: #e0f2fe;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 2px solid #334155;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.35);
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: manipulation;
+      cursor: pointer;
+    }
+    .meaning-banner {
+      position: absolute;
+      left: 50%;
+      top: 14px;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.92);
+      color: #fef08a;
+      border: 2px solid #facc15;
+      border-radius: 12px;
+      padding: 10px 18px;
+      text-align: center;
+      font-size: 19px;
+      font-weight: 700;
+      display: none;
+      z-index: 10;
+      max-width: 92%;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+    }
+    .meaning-banner.show { display: block; }
+    .meaning-sub {
+      font-size: 17px;
+      color: #e2e8f0;
+      font-weight: 500;
+      margin-top: 2px;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 30;
+      padding: 16px;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal {
+      background: #1e293b;
+      border: 1px solid #475569;
+      border-radius: 14px;
+      padding: 22px;
+      max-width: 420px;
+      width: 100%;
+      text-align: center;
+    }
+    .modal h2 { margin: 0 0 8px; color: #fde047; }
+    .modal p { margin: 0 0 16px; color: #e2e8f0; }
+    .guide-modal { max-width: 560px; text-align: left; }
+    .guide-list {
+      margin: 0 0 16px;
+      padding-left: 20px;
+      color: #e2e8f0;
+      line-height: 1.65;
+      font-size: 16px;
+    }
+    .guide-list li { margin-bottom: 6px; }
+    .guide-actions { text-align: center; }
+    .hint {
+      font-size: 20px;
+      color: #FFFF00;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="hud">
+      <div class="hud-group">
+        <div class="pill" id="scorePill">Điểm: 0</div>
+        <div class="pill" id="wordPill">Từ: 0</div>
+        <div class="pill" id="timerPill">Thời gian: 30 phút</div>
+      </div>
+      <div class="hud-group">
+        <select id="timeSelect" aria-label="Chọn thời gian">
+          <option value="300">5 phút</option>
+          <option value="600">10 phút</option>
+          <option value="900">15 phút</option>
+          <option value="1800" selected>30 phút</option>
+          <option value="0">Không giới hạn</option>
+        </select>
+        <button class="primary" id="startBtn" type="button">Bắt đầu / Đổi từ</button>
+        <button id="pauseBtn" type="button">Tạm dừng</button>
+        <button id="bgmBtn" type="button">Nhạc nền: BẬT</button>
+        <button id="soundBtn" type="button">Âm thanh: BẬT</button>
+        <button id="readEnBtn" type="button">Gợi ý(E-V)</button>
+        <button id="guideBtn" type="button">Hướng dẫn</button>
+      </div>
+    </div>
+
+    <div class="stage-wrap">
+      <canvas id="gameCanvas" width="1120" height="630"></canvas>
+      <div class="meaning-banner" id="meaningBanner">
+        <div id="meaningTitle"></div>
+        <div class="meaning-sub" id="meaningSub"></div>
+      </div>
+    </div>
+
+    <div class="hint">
+      Bấm/chạm vào các mảnh giấy treo 2 bên (trái &amp; phải) theo đúng thứ tự chữ cái để Jerry nhảy lên lấy và xếp thành từ. Tom sẽ rượt đuổi và vươn 2 tay chụp hụt!
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="roundModal">
+    <div class="modal">
+      <h2>Hết giờ!</h2>
+      <p id="roundSummary">Bạn ghép được 0 từ · 0 điểm.</p>
+      <button class="primary" id="replayBtn" type="button">Chơi lại</button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="guideModal">
+    <div class="modal guide-modal">
+      <h2>HƯỚNG DẪN CHƠI :</h2>
+      <ul class="guide-list">
+        <h3><b>Ghép từ:</b> Chạm hoặc bấm vào các mảnh chữ cái treo ở hai bên (trái &amp; phải) theo đúng thứ tự của từ tiếng Anh.</h3>
+        <h3><b>Tom &amp; Jerry:</b> Jerry sẽ chạy và nhảy lên lấy chữ cái đúng, còn Tom rượt đuổi và chụp hụt.</h3>
+        <h3><b>Phát âm &amp; ví dụ:</b> Khi ghép xong một từ, hệ thống tự động đọc từ tiếng Anh, câu ví dụ tiếng Anh và nghĩa tiếng Việt. Bấm <b>Đọc EN</b> để nghe lại bất cứ lúc nào.</h3>
+        <h3><b>Điểm &amp; phần thưởng:</b> Mỗi từ đúng +10 điểm. Mốc <b>100 điểm</b> bật pháo hoa + nhạc mừng; mốc <b>500 điểm</b> có mưa hoa hồng.</h3>
+        <h3><b>Điều khiển:</b> Chọn thời gian chơi (5 phút,10 phút,... hoặc ∞), <b>Bắt đầu / Đổi từ</b>, <b>Nhạc nền</b>, <b>Âm thanh</b>.</h3>
+        <h3><b>Gợi ý(E-V) Nghe đọc gợi ý bằng tiếng Anh,sau đó là gợi ý bằng tiếng Việt .</h3>
+
+      </ul>
+      <div class="guide-actions">
+        <button class="primary" id="closeGuideBtn" type="button">Đã hiểu</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const WORD_BANK = [
+      { word: "CAT", vi: "Con mèo", ex: "The cat sleeps on the mat.", exVi: "Con mèo đang ngủ trên tấm thảm." },
+      { word: "DOG", vi: "Con chó", ex: "A loyal dog guards the house.", exVi: "Một chú chó trung thành canh giữ ngôi nhà." },
+      { word: "SUN", vi: "Mặt trời", ex: "The sun shines brightly.", exVi: "Mặt trời chiếu sáng rực rỡ." },
+      { word: "BOOK", vi: "Quyển sách", ex: "I read a book every night.", exVi: "Tôi đọc một quyển sách mỗi tối." },
+      { word: "STAR", vi: "Ngôi sao", ex: "A bright star in the sky.", exVi: "Một ngôi sao sáng trên bầu trời." },
+      { word: "FISH", vi: "Con cá", ex: "Fish swim in clear water.", exVi: "Cá bơi trong làn nước trong vắt." },
+      { word: "TREE", vi: "Cái cây", ex: "Green trees give cool shade.", exVi: "Những cái cây xanh cho bóng mát dịu." },
+      { word: "BIRD", vi: "Con chim", ex: "The bird sings at dawn.", exVi: "Con chim hót vào lúc bình minh." },
+      { word: "MILK", vi: "Sữa", ex: "Drink milk for strong bones.", exVi: "Hãy uống sữa để xương chắc khỏe." },
+      { word: "CAKE", vi: "Chiếc bánh", ex: "Birthday cake is sweet.", exVi: "Bánh sinh nhật thì ngọt." },
+      { word: "APPLE", vi: "Quả táo", ex: "An apple a day keeps the doctor away.", exVi: "Mỗi ngày một quả táo giúp bạn tránh xa bác sĩ." },
+      { word: "BALL", vi: "Quả bóng", ex: "Kick the ball to the goal.", exVi: "Hãy đá quả bóng vào khung thành." },
+      { word: "BEAR", vi: "Con gấu", ex: "The brown bear walks slowly.", exVi: "Con gấu nâu bước đi chậm rãi." },
+      { word: "BED", vi: "Chiếc giường", ex: "Go to bed early.", exVi: "Hãy đi ngủ sớm." },
+      { word: "BEE", vi: "Con ong", ex: "The bee collects sweet nectar.", exVi: "Con ong thu thập mật hoa ngọt ngào." },
+      { word: "BELL", vi: "Cái chuông", ex: "The school bell rings.", exVi: "Chuông trường reo lên." },
+      { word: "BIKE", vi: "Xe đạp", ex: "Ride a bike in the park.", exVi: "Đạp xe trong công viên." },
+      { word: "BOAT", vi: "Con thuyền", ex: "A small boat crosses the river.", exVi: "Một con thuyền nhỏ băng qua dòng sông." },
+      { word: "BREAD", vi: "Bánh mì", ex: "Fresh bread smells good.", exVi: "Bánh mì mới nướng có mùi rất thơm." },
+      { word: "BUS", vi: "Xe buýt", ex: "Take the bus to school.", exVi: "Đi xe buýt đến trường." },
+      { word: "CAR", vi: "Xe hơi", ex: "The red car stops.", exVi: "Chiếc xe hơi màu đỏ dừng lại." },
+      { word: "CHAIR", vi: "Cái ghế", ex: "Sit on the chair.", exVi: "Hãy ngồi lên ghế." },
+      { word: "CHEESE", vi: "Phô mai", ex: "Jerry loves yellow cheese.", exVi: "Jerry thích phô mai màu vàng." },
+      { word: "CHICKEN", vi: "Con gà", ex: "The chicken pecks corn.", exVi: "Con gà đang mổ ngô." },
+      { word: "CLOCK", vi: "Đồng hồ", ex: "Look at the wall clock.", exVi: "Hãy nhìn chiếc đồng hồ treo tường." },
+      { word: "CLOUD", vi: "Đám mây", ex: "White clouds drift by.", exVi: "Những đám mây trắng trôi qua." },
+      { word: "COAT", vi: "Áo khoác", ex: "Wear a warm coat.", exVi: "Hãy mặc một chiếc áo khoác ấm." },
+      { word: "COIN", vi: "Đồng xu", ex: "Drop a coin in the box.", exVi: "Thả một đồng xu vào hộp." },
+      { word: "COW", vi: "Con bò", ex: "The cow eats grass.", exVi: "Con bò đang ăn cỏ." },
+      { word: "CUP", vi: "Cái cốc", ex: "A cup of hot tea.", exVi: "Một cốc trà nóng." },
+      { word: "DEER", vi: "Con nai", ex: "A deer runs in the forest.", exVi: "Một con nai chạy trong khu rừng." },
+      { word: "DESK", vi: "Bàn học", ex: "Books are on the desk.", exVi: "Những quyển sách nằm trên bàn học." },
+      { word: "DOOR", vi: "Cánh cửa", ex: "Close the door gently.", exVi: "Hãy đóng cửa nhẹ nhàng." },
+      { word: "DUCK", vi: "Con vịt", ex: "The duck swims in the pond.", exVi: "Con vịt bơi trong ao." },
+      { word: "EAR", vi: "Cái tai", ex: "Listen with your ear.", exVi: "Hãy lắng nghe bằng tai của bạn." },
+      { word: "EGG", vi: "Quả trứng", ex: "Boil an egg for breakfast.", exVi: "Luộc một quả trứng cho bữa sáng." },
+      { word: "EYE", vi: "Con mắt", ex: "Open your eyes wide.", exVi: "Hãy mở to mắt ra." },
+      { word: "FACE", vi: "Khuôn mặt", ex: "Wash your face every morning.", exVi: "Hãy rửa mặt mỗi buổi sáng." },
+      { word: "FARM", vi: "Nông trại", ex: "Animals live on the farm.", exVi: "Các loài vật sống ở nông trại." },
+      { word: "FIRE", vi: "Ngọn lửa", ex: "Keep away from fire.", exVi: "Hãy tránh xa lửa." },
+      { word: "FLAG", vi: "Lá cờ", ex: "The flag waves in the wind.", exVi: "Lá cờ tung bay trong gió." },
+      { word: "FLOWER", vi: "Bông hoa", ex: "A yellow flower blooms.", exVi: "Một bông hoa màu vàng đang nở." },
+      { word: "FOOD", vi: "Thức ăn", ex: "Healthy food gives energy.", exVi: "Thức ăn lành mạnh mang lại năng lượng." },
+      { word: "FOOT", vi: "Bàn chân", ex: "Put your left foot forward.", exVi: "Đặt bàn chân trái của bạn về phía trước." },
+      { word: "FOREST", vi: "Khu rừng", ex: "Birds sing in the forest.", exVi: "Những chú chim hót trong khu rừng." },
+      { word: "FROG", vi: "Con ếch", ex: "The green frog jumps high.", exVi: "Con ếch xanh nhảy cao." },
+      { word: "FRUIT", vi: "Trái cây", ex: "Eat fresh fruit daily.", exVi: "Hãy ăn trái cây tươi mỗi ngày." },
+      { word: "GAME", vi: "Trò chơi", ex: "Let us play a word game.", exVi: "Hãy cùng chơi một trò chơi ghép chữ." },
+      { word: "GARDEN", vi: "Khu vườn", ex: "Roses grow in the garden.", exVi: "Hoa hồng mọc trong khu vườn." },
+      { word: "GIFT", vi: "Món quà", ex: "Thank you for the gift.", exVi: "Cảm ơn bạn vì món quà." },
+      { word: "GLASS", vi: "Cái ly", ex: "Fill the glass with water.", exVi: "Hãy rót nước đầy vào ly." },
+      { word: "GOAT", vi: "Con dê", ex: "The goat climbs the hill.", exVi: "Con dê leo lên ngọn đồi." },
+      { word: "GOLD", vi: "Vàng", ex: "Shiny gold sparkles.", exVi: "Vàng sáng lấp lánh." },
+      { word: "GRAPE", vi: "Quả nho", ex: "Sweet purple grapes.", exVi: "Những quả nho tím ngọt ngào." },
+      { word: "GRASS", vi: "Cỏ xanh", ex: "Sit on the green grass.", exVi: "Ngồi trên bãi cỏ xanh." },
+      { word: "HAND", vi: "Bàn tay", ex: "Raise your right hand.", exVi: "Hãy giơ tay phải của bạn lên." },
+      { word: "HAT", vi: "Cái mũ", ex: "Put on your sun hat.", exVi: "Hãy đội mũ chống nắng của bạn." },
+      { word: "HEAD", vi: "Cái đầu", ex: "Nod your head yes.", exVi: "Gật đầu đồng ý." },
+      { word: "HEART", vi: "Trái tim", ex: "A kind heart helps others.", exVi: "Một trái tim nhân hậu luôn giúp đỡ người khác." },
+      { word: "HILL", vi: "Ngọn đồi", ex: "Run up the grassy hill.", exVi: "Chạy lên ngọn đồi phủ đầy cỏ." },
+      { word: "HOME", vi: "Ngôi nhà", ex: "Welcome back home.", exVi: "Chào mừng trở về nhà." },
+      { word: "HONEY", vi: "Mật ong", ex: "Bees make golden honey.", exVi: "Những chú ong tạo ra mật ong vàng óng." },
+      { word: "HORSE", vi: "Con ngựa", ex: "The horse gallops fast.", exVi: "Con ngựa phi nước đại rất nhanh." },
+      { word: "HOUSE", vi: "Ngôi nhà", ex: "A cozy little house.", exVi: "Một ngôi nhà nhỏ ấm cúng." },
+      { word: "ICE", vi: "Nước đá", ex: "Cold ice melts in the sun.", exVi: "Nước đá lạnh tan chảy dưới ánh nắng mặt trời." },
+      { word: "ISLAND", vi: "Hòn đảo", ex: "Palm trees cover the island.", exVi: "Những cây cọ phủ khắp hòn đảo." },
+      { word: "JAM", vi: "Mứt", ex: "Toast with strawberry jam.", exVi: "Bánh mì nướng ăn kèm mứt dâu tây." },
+      { word: "JAR", vi: "Cái lọ", ex: "A glass jar of cookies.", exVi: "Một chiếc lọ thủy tinh đựng bánh quy." },
+      { word: "JELLY", vi: "Thạch", ex: "Sweet fruit jelly.", exVi: "Thạch trái cây ngọt ngào." },
+      { word: "JUICE", vi: "Nước ép", ex: "Orange juice is fresh.", exVi: "Nước ép cam thì tươi ngon." },
+      { word: "KEY", vi: "Chìa khóa", ex: "Turn the key to unlock.", exVi: "Hãy vặn chìa khóa để mở khóa." },
+      { word: "KING", vi: "Nhà vua", ex: "The king wears a crown.", exVi: "Nhà vua đội một chiếc vương miện." },
+      { word: "KITE", vi: "Con diều", ex: "Fly a kite in the breeze.", exVi: "Thả diều trong làn gió nhẹ." },
+      { word: "KNIFE", vi: "Con dao", ex: "Use a knife carefully.", exVi: "Hãy dùng dao cẩn thận." },
+      { word: "LAKE", vi: "Cái hồ", ex: "Boats float on the lake.", exVi: "Những con thuyền trôi trên mặt hồ." },
+      { word: "LAMP", vi: "Cái đèn", ex: "Turn on the desk lamp.", exVi: "Hãy bật đèn bàn lên." },
+      { word: "LEAF", vi: "Chiếc lá", ex: "A fallen autumn leaf.", exVi: "Một chiếc lá mùa thu rơi xuống." },
+      { word: "LEG", vi: "Cái chân", ex: "Stretch your leg.", exVi: "Hãy duỗi chân của bạn ra." },
+      { word: "LEMON", vi: "Quả chanh", ex: "Sour yellow lemon.", exVi: "Quả chanh màu vàng chua." },
+      { word: "LION", vi: "Sư tử", ex: "The lion roars loudly.", exVi: "Con sư tử gầm thật lớn." },
+      { word: "MAP", vi: "Bản đồ", ex: "Read the treasure map.", exVi: "Hãy đọc bản đồ kho báu." },
+      { word: "MARKET", vi: "Khu chợ", ex: "Buy vegetables at the market.", exVi: "Mua rau củ ở chợ." },
+      { word: "MASK", vi: "Mặt nạ", ex: "Wear a funny mask.", exVi: "Hãy đeo một chiếc mặt nạ ngộ nghĩnh." },
+      { word: "MEAT", vi: "Thịt", ex: "Cooked meat for dinner.", exVi: "Thịt đã nấu chín cho bữa tối." },
+      { word: "MOON", vi: "Mặt trăng", ex: "The moon glows at night.", exVi: "Mặt trăng tỏa sáng vào ban đêm." },
+      { word: "MOUSE", vi: "Con chuột", ex: "Jerry is a clever mouse.", exVi: "Jerry là một chú chuột thông minh." },
+      { word: "MOUTH", vi: "Cái miệng", ex: "Smile with your mouth.", exVi: "Hãy mỉm cười bằng miệng của bạn." },
+      { word: "MUD", vi: "Bùn", ex: "Boots got muddy.", exVi: "Đôi ủng bị dính bùn." },
+      { word: "MUG", vi: "Cốc vại", ex: "A ceramic coffee mug.", exVi: "Một chiếc cốc sứ uống cà phê." },
+      { word: "MUSIC", vi: "Âm nhạc", ex: "Listen to calm music.", exVi: "Hãy lắng nghe âm nhạc êm dịu." },
+      { word: "NAME", vi: "Tên gọi", ex: "What is your name?", exVi: "Tên bạn là gì?" },
+      { word: "NECK", vi: "Cái cổ", ex: "Tie a scarf around your neck.", exVi: "Quàng một chiếc khăn quanh cổ của bạn." },
+      { word: "NEST", vi: "Tổ chim", ex: "Eggs rest in the nest.", exVi: "Những quả trứng nằm trong tổ." },
+      { word: "NET", vi: "Cái lưới", ex: "Catch fish with a net.", exVi: "Bắt cá bằng lưới." },
+      { word: "NIGHT", vi: "Ban đêm", ex: "Stars appear at night.", exVi: "Những ngôi sao xuất hiện vào ban đêm." },
+      { word: "NOSE", vi: "Cái mũi", ex: "Smell the fresh air.", exVi: "Hãy hít thở không khí trong lành." },
+      { word: "NUT", vi: "Quả hạch", ex: "Squirrels love nuts.", exVi: "Những chú sóc rất thích các loại hạt." },
+      { word: "OCEAN", vi: "Đại dương", ex: "Whales swim in the ocean.", exVi: "Cá voi bơi trong đại dương." },
+      { word: "OIL", vi: "Dầu ăn", ex: "Pour a little oil.", exVi: "Hãy đổ một chút dầu ăn." },
+      { word: "ONION", vi: "Củ hành", ex: "Chop the onion finely.", exVi: "Thái hành tây thật nhỏ." },
+      { word: "ORANGE", vi: "Quả cam", ex: "Peel a juicy orange.", exVi: "Bóc một quả cam mọng nước." },
+      { word: "OWL", vi: "Con cú", ex: "The owl hoots at midnight.", exVi: "Con cú kêu vào lúc nửa đêm." },
+      { word: "OX", vi: "Con bò đực", ex: "The ox pulls the cart.", exVi: "Con bò đực kéo chiếc xe chở hàng." },
+      { word: "PAINT", vi: "Sơn vẽ", ex: "Use bright paint colors.", exVi: "Hãy dùng những màu sơn tươi sáng." },
+      { word: "PAN", vi: "Cái chảo", ex: "Fry eggs in the pan.", exVi: "Chiên trứng trong chảo." },
+      { word: "PAPER", vi: "Giấy", ex: "Write on clean paper.", exVi: "Hãy viết lên tờ giấy sạch." },
+      { word: "PARK", vi: "Công viên", ex: "Walk in the city park.", exVi: "Đi dạo trong công viên thành phố." },
+      { word: "PEACH", vi: "Quả đào", ex: "Soft sweet peach.", exVi: "Quả đào mềm và ngọt." },
+      { word: "PEAR", vi: "Quả lê", ex: "Crisp green pear.", exVi: "Quả lê xanh giòn." },
+      { word: "PEN", vi: "Bút mực", ex: "Sign with a blue pen.", exVi: "Hãy ký tên bằng bút mực xanh." },
+      { word: "PENCIL", vi: "Bút chì", ex: "Draw with a pencil.", exVi: "Hãy vẽ bằng bút chì." },
+      { word: "PEPPER", vi: "Tiêu", ex: "Add black pepper.", exVi: "Hãy thêm hạt tiêu đen." },
+      { word: "PIG", vi: "Con lợn", ex: "The pink pig oinks.", exVi: "Con lợn hồng kêu ụt ịt." },
+      { word: "PINE", vi: "Cây thông", ex: "Tall pine trees.", exVi: "Những cây thông cao lớn." },
+      { word: "PIPE", vi: "Ống dẫn", ex: "Water flows in the pipe.", exVi: "Nước chảy trong đường ống." },
+      { word: "PLANET", vi: "Hành tinh", ex: "Earth is our planet.", exVi: "Trái Đất là hành tinh của chúng ta." },
+      { word: "PLANT", vi: "Cây trồng", ex: "Water the green plant.", exVi: "Hãy tưới nước cho cây xanh." },
+      { word: "PLATE", vi: "Cái đĩa", ex: "Put cake on the plate.", exVi: "Đặt bánh lên đĩa." },
+      { word: "PLUM", vi: "Quả mận", ex: "Ripe purple plum.", exVi: "Quả mận tím chín mọng." },
+      { word: "POCKET", vi: "Túi áo", ex: "Coins in my pocket.", exVi: "Những đồng xu trong túi áo tôi." },
+      { word: "POEM", vi: "Bài thơ", ex: "Read a short poem.", exVi: "Hãy đọc một bài thơ ngắn." },
+      { word: "POND", vi: "Cái ao", ex: "Frogs jump in the pond.", exVi: "Những con ếch nhảy xuống ao." },
+      { word: "POT", vi: "Cái nồi", ex: "Soup simmers in the pot.", exVi: "Súp đang sôi liu riu trong nồi." },
+      { word: "PRICE", vi: "Giá cả", ex: "Check the price tag.", exVi: "Hãy kiểm tra nhãn giá." },
+      { word: "PRINCE", vi: "Hoàng tử", ex: "The prince rides a horse.", exVi: "Hoàng tử cưỡi một con ngựa." },
+      { word: "QUEEN", vi: "Nữ hoàng", ex: "The queen smiles kindly.", exVi: "Nữ hoàng mỉm cười nhân hậu." },
+      { word: "QUIZ", vi: "Câu đố", ex: "Solve the English quiz.", exVi: "Hãy giải câu đố tiếng Anh." },
+      { word: "RABBIT", vi: "Con thỏ", ex: "The rabbit eats carrots.", exVi: "Con thỏ ăn cà rốt." },
+      { word: "RAIN", vi: "Cơn mưa", ex: "Open your umbrella in the rain.", exVi: "Hãy mở ô của bạn dưới cơn mưa." },
+      { word: "RAINBOW", vi: "Cầu vồng", ex: "A rainbow after rain.", exVi: "Một chiếc cầu vồng sau cơn mưa." },
+      { word: "RAT", vi: "Con chuột cống", ex: "A big gray rat.", exVi: "Một con chuột cống màu xám lớn." },
+      { word: "RICE", vi: "Gạo / Cơm", ex: "Steamed white rice.", exVi: "Cơm trắng hấp chín." },
+      { word: "RING", vi: "Chiếc nhẫn", ex: "A golden ring.", exVi: "Một chiếc nhẫn vàng." },
+      { word: "RIVER", vi: "Con sông", ex: "The river flows to the sea.", exVi: "Dòng sông chảy ra biển." },
+      { word: "ROAD", vi: "Con đường", ex: "Look both ways on the road.", exVi: "Hãy nhìn cả hai phía trên đường." },
+      { word: "ROCK", vi: "Tảng đá", ex: "A mossy river rock.", exVi: "Một tảng đá phủ rêu dưới sông." },
+      { word: "ROOF", vi: "Mái nhà", ex: "Rain taps on the roof.", exVi: "Mưa rơi lộp bộp trên mái nhà." },
+      { word: "ROOM", vi: "Căn phòng", ex: "Clean your bedroom.", exVi: "Hãy dọn dẹp phòng ngủ của bạn." },
+      { word: "ROOSTER", vi: "Gà trống", ex: "The rooster crows early.", exVi: "Con gà trống gáy sớm." },
+      { word: "ROPE", vi: "Sợi dây", ex: "Pull the strong rope.", exVi: "Hãy kéo sợi dây chắc chắn." },
+      { word: "ROSE", vi: "Hoa hồng", ex: "A red rose blooms.", exVi: "Một bông hoa hồng đỏ đang nở." },
+      { word: "RULER", vi: "Thước kẻ", ex: "Measure with a ruler.", exVi: "Hãy đo bằng thước kẻ." },
+      { word: "SALT", vi: "Muối", ex: "A pinch of salt.", exVi: "Một nhúm muối." },
+      { word: "SAND", vi: "Cát", ex: "Build a castle in the sand.", exVi: "Xây một lâu đài trên cát." },
+      { word: "SCHOOL", vi: "Trường học", ex: "Go to school on time.", exVi: "Hãy đến trường đúng giờ." },
+      { word: "SEA", vi: "Biển", ex: "Waves crash on the sea.", exVi: "Những con sóng vỗ vào biển." },
+      { word: "SEED", vi: "Hạt giống", ex: "Plant a tiny seed.", exVi: "Hãy gieo một hạt giống nhỏ." },
+      { word: "SHEEP", vi: "Con cừu", ex: "White sheep graze.", exVi: "Những con cừu trắng đang gặm cỏ." },
+      { word: "SHELL", vi: "Vỏ sò", ex: "Find a seashell on the beach.", exVi: "Tìm một vỏ sò trên bãi biển." },
+      { word: "SHIP", vi: "Con tàu", ex: "A big cargo ship.", exVi: "Một con tàu chở hàng lớn." },
+      { word: "SHIRT", vi: "Áo sơ mi", ex: "Iron your white shirt.", exVi: "Hãy là chiếc áo sơ mi trắng của bạn." },
+      { word: "SHOE", vi: "Chiếc giày", ex: "Tie your shoelaces.", exVi: "Hãy buộc dây giày của bạn." },
+      { word: "SHOP", vi: "Cửa hàng", ex: "Visit the bookshop.", exVi: "Hãy ghé thăm hiệu sách." },
+      { word: "SISTER", vi: "Chị / Em gái", ex: "My sister loves reading.", exVi: "Chị gái tôi rất thích đọc sách." },
+      { word: "SKY", vi: "Bầu trời", ex: "Blue sky with birds.", exVi: "Bầu trời xanh với những cánh chim." },
+      { word: "SNOW", vi: "Tuyết", ex: "Soft white snow falls.", exVi: "Tuyết trắng mềm mại rơi xuống." },
+      { word: "SOAP", vi: "Xà phòng", ex: "Wash hands with soap.", exVi: "Hãy rửa tay bằng xà phòng." },
+      { word: "SOCK", vi: "Chiếc tất", ex: "A pair of warm socks.", exVi: "Một đôi tất ấm áp." },
+      { word: "SOFA", vi: "Ghế sô-pha", ex: "Sit on the sofa.", exVi: "Hãy ngồi trên ghế sô-pha." },
+      { word: "SONG", vi: "Bài hát", ex: "Sing a happy song.", exVi: "Hãy hát một bài hát vui vẻ." },
+      { word: "SOUP", vi: "Canh / Súp", ex: "Hot bowl of soup.", exVi: "Một bát súp nóng." },
+      { word: "SPOON", vi: "Cái thìa", ex: "Stir with a spoon.", exVi: "Hãy khuấy bằng thìa." },
+      { word: "SPRING", vi: "Mùa xuân", ex: "Flowers bloom in spring.", exVi: "Hoa nở vào mùa xuân." },
+      { word: "STONE", vi: "Hòn đá", ex: "Skip a stone on water.", exVi: "Ném hòn đá lướt trên mặt nước." },
+      { word: "STORM", vi: "Cơn bão", ex: "Stay indoors during a storm.", exVi: "Hãy ở trong nhà khi có bão." },
+      { word: "STREET", vi: "Con phố", ex: "Cars drive down the street.", exVi: "Xe cộ chạy dọc theo con phố." },
+      { word: "SUGAR", vi: "Đường", ex: "Add a spoon of sugar.", exVi: "Hãy thêm một thìa đường." },
+      { word: "SUMMER", vi: "Mùa hè", ex: "Sunny days in summer.", exVi: "Những ngày nắng đẹp vào mùa hè." },
+      { word: "SWAN", vi: "Thiên nga", ex: "A graceful white swan.", exVi: "Một con thiên nga trắng duyên dáng." },
+      { word: "TABLE", vi: "Cái bàn", ex: "Set plates on the table.", exVi: "Hãy bày đĩa lên bàn." },
+      { word: "TAIL", vi: "Cái đuôi", ex: "Tom wags his tail.", exVi: "Tom vẫy đuôi của mình." },
+      { word: "TEA", vi: "Trà", ex: "Warm cup of green tea.", exVi: "Một tách trà xanh ấm." },
+      { word: "TEACHER", vi: "Giáo viên", ex: "The teacher explains clearly.", exVi: "Giáo viên giải thích rất rõ ràng." },
+      { word: "TEETH", vi: "Răng", ex: "Brush your teeth twice.", exVi: "Hãy đánh răng hai lần mỗi ngày." },
+      { word: "TEMPLE", vi: "Ngôi đền", ex: "An ancient stone temple.", exVi: "Một ngôi đền cổ bằng đá." },
+      { word: "TENT", vi: "Cái lều", ex: "Pitch a tent for camping.", exVi: "Dựng lều để đi cắm trại." },
+      { word: "THORN", vi: "Cái gai", ex: "Beware of rose thorns.", exVi: "Hãy cẩn thận với gai hoa hồng." },
+      { word: "TICKET", vi: "Vé", ex: "Show your train ticket.", exVi: "Hãy xuất trình vé tàu của bạn." },
+      { word: "TIGER", vi: "Con hổ", ex: "The striped tiger prowls.", exVi: "Con hổ vằn đang rình mồi." },
+      { word: "TIME", vi: "Thời gian", ex: "Time flies quickly.", exVi: "Thời gian trôi qua rất nhanh." },
+      { word: "TOAST", vi: "Bánh mì nướng", ex: "Butter on warm toast.", exVi: "Phết bơ lên bánh mì nướng ấm." },
+      { word: "TOE", vi: "Ngón chân", ex: "Stubbed my big toe.", exVi: "Ngón chân cái của tôi bị va." },
+      { word: "TOMATO", vi: "Quả cà chua", ex: "Red ripe tomato.", exVi: "Quả cà chua đỏ chín mọng." },
+      { word: "TONGUE", vi: "Cái lưỡi", ex: "Taste with your tongue.", exVi: "Hãy nếm bằng lưỡi của bạn." },
+      { word: "TOOTH", vi: "Cái răng", ex: "One healthy tooth.", exVi: "Một chiếc răng khỏe mạnh." },
+      { word: "TOWEL", vi: "Khăn tắm", ex: "Dry off with a towel.", exVi: "Hãy lau khô bằng khăn tắm." },
+      { word: "TOWN", vi: "Thị trấn", ex: "A quiet mountain town.", exVi: "Một thị trấn miền núi yên tĩnh." },
+      { word: "TOY", vi: "Đồ chơi", ex: "Put toys in the box.", exVi: "Hãy cất đồ chơi vào hộp." },
+      { word: "TRAIN", vi: "Tàu hỏa", ex: "The train arrives soon.", exVi: "Chuyến tàu sắp đến." },
+      { word: "TRUCK", vi: "Xe tải", ex: "A heavy delivery truck.", exVi: "Một chiếc xe tải giao hàng hạng nặng." },
+      { word: "TURTLE", vi: "Con rùa", ex: "The turtle moves slowly.", exVi: "Con rùa di chuyển chậm rãi." },
+      { word: "UMBRELLA", vi: "Cái ô / Dù", ex: "Carry an umbrella.", exVi: "Hãy mang theo một chiếc ô." },
+      { word: "UNCLE", vi: "Chú / Cậu / Bác", ex: "My uncle visits us.", exVi: "Chú tôi đến thăm chúng tôi." },
+      { word: "VALLEY", vi: "Thung lũng", ex: "Mist fills the valley.", exVi: "Sương mù bao phủ thung lũng." },
+      { word: "VAN", vi: "Xe tải nhỏ", ex: "Load boxes into the van.", exVi: "Hãy chất các hộp lên xe tải nhỏ." },
+      { word: "VILLAGE", vi: "Ngôi làng", ex: "Peaceful country village.", exVi: "Một ngôi làng quê yên bình." },
+      { word: "VINE", vi: "Cây leo", ex: "Grapes hang on the vine.", exVi: "Những chùm nho treo trên giàn leo." },
+      { word: "VOICE", vi: "Giọng nói", ex: "Speak in a clear voice.", exVi: "Hãy nói bằng giọng rõ ràng." },
+      { word: "WALL", vi: "Bức tường", ex: "Hang the picture on the wall.", exVi: "Hãy treo bức tranh lên tường." },
+      { word: "WATER", vi: "Nước", ex: "Drink plenty of water.", exVi: "Hãy uống nhiều nước." },
+      { word: "ACTOR", vi: "Diễn viên", ex: "The actor performs on stage.", exVi: "Diễn viên biểu diễn trên sân khấu." },
+      { word: "ADULT", vi: "Người lớn", ex: "An adult buys a ticket.", exVi: "Một người lớn mua vé." },
+      { word: "AGE", vi: "Tuổi tác", ex: "What is your age?", exVi: "Bạn bao nhiêu tuổi?" },
+      { word: "AIR", vi: "Không khí", ex: "Breathe the fresh air.", exVi: "Hãy hít thở không khí trong lành." },
+      { word: "AIRPORT", vi: "Sân bay", ex: "We arrive at the airport.", exVi: "Chúng tôi đến sân bay." },
+      { word: "ALARM", vi: "Báo thức", ex: "Set the morning alarm.", exVi: "Hãy đặt báo thức buổi sáng." },
+      { word: "ALBUM", vi: "Album ảnh", ex: "Look at the family album.", exVi: "Hãy xem album ảnh gia đình." },
+      { word: "ALLEY", vi: "Con hẻm", ex: "A cat crosses the alley.", exVi: "Một con mèo băng qua con hẻm." },
+      { word: "ANCHOR", vi: "Cái neo", ex: "Drop the ship anchor.", exVi: "Hãy thả neo tàu." },
+      { word: "ANGEL", vi: "Thiên thần", ex: "A gentle story angel.", exVi: "Một thiên thần hiền hậu trong truyện." },
+      { word: "ANGLE", vi: "Góc độ", ex: "Measure the right angle.", exVi: "Hãy đo góc vuông." },
+      { word: "ANIMAL", vi: "Động vật", ex: "Every animal needs care.", exVi: "Mọi loài động vật đều cần được chăm sóc." },
+      { word: "ANKLE", vi: "Mắt cá chân", ex: "Stretch your ankle.", exVi: "Hãy giãn cơ cổ chân của bạn." },
+      { word: "ANT", vi: "Con kiến", ex: "A tiny ant carries crumbs.", exVi: "Một con kiến nhỏ tha những mẩu vụn." },
+      { word: "APART", vi: "Tách rời", ex: "Keep the papers apart.", exVi: "Hãy để các tờ giấy tách rời nhau." },
+      { word: "APRIL", vi: "Tháng Tư", ex: "Spring showers in April.", exVi: "Những cơn mưa mùa xuân vào tháng Tư." },
+      { word: "ARCH", vi: "Vòm cổng", ex: "Walk under the stone arch.", exVi: "Đi bộ dưới vòm cổng bằng đá." },
+      { word: "AREA", vi: "Khu vực", ex: "This area is quiet.", exVi: "Khu vực này rất yên tĩnh." },
+      { word: "ARENA", vi: "Đấu trường", ex: "Fans fill the arena.", exVi: "Người hâm mộ lấp đầy đấu trường." },
+      { word: "ARM", vi: "Cánh tay", ex: "Raise your arm high.", exVi: "Hãy giơ cao cánh tay của bạn." },
+      { word: "ARMY", vi: "Quân đội", ex: "The army marches in line.", exVi: "Đoàn quân hành quân thành hàng." },
+      { word: "ARROW", vi: "Mũi tên", ex: "The arrow hits the target.", exVi: "Mũi tên bắn trúng hồng tâm." },
+      { word: "ART", vi: "Nghệ thuật", ex: "She loves modern art.", exVi: "Cô ấy yêu thích nghệ thuật hiện đại." },
+      { word: "ARTIST", vi: "Họa sĩ", ex: "The artist paints a sunset.", exVi: "Họa sĩ vẽ cảnh hoàng hôn." },
+      { word: "ASH", vi: "Tro tàn", ex: "Cool ash remains.", exVi: "Tro nguội còn sót lại." },
+      { word: "AUNT", vi: "Cô / Dì", ex: "My aunt bakes cookies.", exVi: "Cô của tôi nướng bánh quy." },
+      { word: "AUTUMN", vi: "Mùa thu", ex: "Leaves turn gold in autumn.", exVi: "Lá chuyển sang màu vàng vào mùa thu." },
+      { word: "AVENUE", vi: "Đại lộ", ex: "Trees line the avenue.", exVi: "Cây cối mọc dọc theo đại lộ." },
+      { word: "BABY", vi: "Em bé", ex: "The baby sleeps peacefully.", exVi: "Em bé ngủ thật yên bình." },
+      { word: "BACK", vi: "Phía sau / Lưng", ex: "Sit at the back.", exVi: "Hãy ngồi ở phía sau." },
+      { word: "BACON", vi: "Thịt xông khói", ex: "Eggs and crispy bacon.", exVi: "Trứng và thịt xông khói giòn." },
+      { word: "BADGE", vi: "Huy hiệu", ex: "Wear your name badge.", exVi: "Hãy đeo bảng tên của bạn." },
+      { word: "BAG", vi: "Cái túi", ex: "Pack your school bag.", exVi: "Hãy sắp xếp cặp sách đi học của bạn." },
+      { word: "BAKER", vi: "Thợ làm bánh", ex: "The baker opens early.", exVi: "Người thợ làm bánh mở cửa sớm." },
+      { word: "BALCONY", vi: "Ban công", ex: "Plants sit on the balcony.", exVi: "Những chậu cây đặt trên ban công." },
+      { word: "BAMBOO", vi: "Tre trúc", ex: "Pandas eat green bamboo.", exVi: "Gấu trúc ăn tre xanh." },
+      { word: "BANANA", vi: "Quả chuối", ex: "Peel a ripe banana.", exVi: "Bóc một quả chuối chín." },
+      { word: "BAND", vi: "Ban nhạc", ex: "The band plays lively songs.", exVi: "Ban nhạc chơi những bài hát sôi động." },
+      { word: "BANK", vi: "Ngân hàng", ex: "Visit the bank at noon.", exVi: "Ghé ngân hàng vào buổi trưa." },
+      { word: "BAR", vi: "Thanh / Quầy", ex: "A chocolate bar.", exVi: "Một thanh sô-cô-la." },
+      { word: "BARN", vi: "Chuồng trại", ex: "Tractors stay in the barn.", exVi: "Máy kéo được để trong nhà kho." },
+      { word: "BASE", vi: "Đế / Căn cứ", ex: "Build a strong base.", exVi: "Hãy xây dựng một nền móng vững chắc." },
+      { word: "BASKET", vi: "Cái rổ", ex: "A picnic basket.", exVi: "Một chiếc giỏ dã ngoại." },
+      { word: "BAT", vi: "Con dơi / Gậy", ex: "Swing the wooden bat.", exVi: "Vung chiếc gậy bóng chày bằng gỗ." },
+      { word: "BATH", vi: "Tắm bồn", ex: "Take a warm bath.", exVi: "Hãy tắm nước ấm." },
+      { word: "BATTERY", vi: "Pin", ex: "Charge the battery.", exVi: "Hãy sạc pin." },
+      { word: "BATTLE", vi: "Trận đấu", ex: "A brave battle.", exVi: "Một trận chiến dũng cảm." },
+      { word: "BAY", vi: "Vịnh", ex: "Boats rest in the bay.", exVi: "Những con thuyền neo đậu trong vịnh." },
+      { word: "BEACH", vi: "Bãi biển", ex: "Walk along the beach.", exVi: "Đi dạo dọc theo bãi biển." },
+      { word: "BEAK", vi: "Mỏ chim", ex: "The bird has a yellow beak.", exVi: "Con chim có chiếc mỏ màu vàng." },
+      { word: "BEAN", vi: "Hạt đậu", ex: "Green beans are healthy.", exVi: "Đậu xanh rất tốt cho sức khỏe." },
+      { word: "BEARD", vi: "Râu", ex: "He trims his beard.", exVi: "Anh ấy tỉa râu của mình." },
+      { word: "BEAST", vi: "Quái thú", ex: "A fairy-tale beast.", exVi: "Một quái thú trong truyện cổ tích." },
+      { word: "BEAT", vi: "Nhịp điệu", ex: "Tap to the beat.", exVi: "Hãy gõ theo nhịp điệu." },
+      { word: "BEAUTY", vi: "Vẻ đẹp", ex: "Nature has great beauty.", exVi: "Thiên nhiên có vẻ đẹp tuyệt vời." },
+      { word: "BEEF", vi: "Thịt bò", ex: "Roast beef for dinner.", exVi: "Thịt bò nướng cho bữa tối." },
+      { word: "BEET", vi: "Củ dền", ex: "Red beet salad.", exVi: "Salad củ dền đỏ." },
+      { word: "BEHIND", vi: "Phía sau", ex: "Look behind you.", exVi: "Hãy nhìn ra phía sau bạn." },
+      { word: "BELT", vi: "Thắt lưng", ex: "Fasten your belt.", exVi: "Hãy thắt dây an toàn/thắt lưng của bạn." },
+      { word: "BENCH", vi: "Ghế dài", ex: "Sit on the park bench.", exVi: "Hãy ngồi trên ghế dài trong công viên." },
+      { word: "BERRY", vi: "Quả mọng", ex: "Sweet red berries.", exVi: "Những quả mọng đỏ ngọt ngào." },
+      { word: "BIBLE", vi: "Kinh Thánh", ex: "A leather-bound book.", exVi: "Một quyển sách bìa da." },
+      { word: "BILL", vi: "Hóa đơn", ex: "Pay the electric bill.", exVi: "Hãy thanh toán hóa đơn tiền điện." },
+      { word: "BIN", vi: "Thùng rác", ex: "Throw trash in the bin.", exVi: "Hãy vứt rác vào thùng." },
+      { word: "BITE", vi: "Cắn", ex: "Take a small bite.", exVi: "Hãy cắn một miếng nhỏ." },
+      { word: "BLACK", vi: "Màu đen", ex: "A black cat.", exVi: "Một con mèo màu đen." },
+      { word: "BLADE", vi: "Lưỡi dao", ex: "A sharp blade.", exVi: "Một lưỡi dao sắc bén." },
+      { word: "BLANK", vi: "Trống", ex: "Fill in the blank.", exVi: "Hãy điền vào chỗ trống." },
+      { word: "BLANKET", vi: "Chăn mền", ex: "A warm wool blanket.", exVi: "Một chiếc chăn len ấm áp." },
+      { word: "BLAST", vi: "Luồng gió / Tiếng nổ", ex: "A cold wind blast.", exVi: "Một luồng gió lạnh thổi qua." },
+      { word: "BLAZE", vi: "Ngọn lửa lớn", ex: "A bright blaze.", exVi: "Một ngọn lửa sáng rực." },
+      { word: "BLEND", vi: "Pha trộn", ex: "Blend the fruits together.", exVi: "Hãy xay trộn các loại trái cây lại với nhau." },
+      { word: "BLESS", vi: "Chúc phúc", ex: "Bless this home.", exVi: "Xin chúc phúc cho ngôi nhà này." },
+      { word: "BLIND", vi: "Mù / Rèm", ex: "Close the window blind.", exVi: "Hãy đóng rèm cửa sổ lại." },
+      { word: "BLINK", vi: "Chớp mắt", ex: "Do not blink.", exVi: "Đừng chớp mắt." },
+      { word: "BLOCK", vi: "Khối / Khu phố", ex: "Stack the wooden blocks.", exVi: "Hãy xếp chồng các khối gỗ lên nhau." },
+      { word: "BLOOD", vi: "Máu", ex: "Healthy blood flow.", exVi: "Lưu thông máu khỏe mạnh." },
+      { word: "BLOOM", vi: "Nở hoa", ex: "Flowers bloom in spring.", exVi: "Hoa nở vào mùa xuân." },
+      { word: "BLOUSE", vi: "Áo kiểu", ex: "A neat silk blouse.", exVi: "Một chiếc áo kiểu bằng lụa gọn gàng." },
+      { word: "BLOW", vi: "Thổi", ex: "Blow out the candles.", exVi: "Hãy thổi tắt nến." },
+      { word: "BLUE", vi: "Màu xanh dương", ex: "Clear blue sky.", exVi: "Bầu trời xanh trong." },
+      { word: "BOARD", vi: "Bảng", ex: "Write on the board.", exVi: "Hãy viết lên bảng." },
+      { word: "BOAST", vi: "Khoe khoang", ex: "No need to boast.", exVi: "Không cần phải khoe khoang." },
+      { word: "BODY", vi: "Cơ thể", ex: "Exercise keeps the body fit.", exVi: "Tập thể dục giúp cơ thể khỏe mạnh." },
+      { word: "BOIL", vi: "Đun sôi", ex: "Boil water for tea.", exVi: "Hãy đun sôi nước pha trà." },
+      { word: "BOLD", vi: "Táo bạo", ex: "A bold idea.", exVi: "Một ý tưởng táo bạo." },
+      { word: "BOLT", vi: "Bu-lông / Tia sét", ex: "A bolt of lightning.", exVi: "Một tia sét." },
+      { word: "BOMB", vi: "Quả bom", ex: "A history lesson topic.", exVi: "Một chủ đề bài học lịch sử." },
+      { word: "BOND", vi: "Liên kết", ex: "A strong friendship bond.", exVi: "Một tình bạn gắn bó bền chặt." },
+      { word: "BONE", vi: "Xương", ex: "Dogs love a bone.", exVi: "Những chú chó rất thích gặm xương." },
+      { word: "BONUS", vi: "Tiền thưởng", ex: "A holiday bonus.", exVi: "Một khoản tiền thưởng kỳ nghỉ." },
+      { word: "BOOM", vi: "Tiếng vang", ex: "Thunder makes a boom.", exVi: "Sấm rền vang." },
+      { word: "BOOT", vi: "Ủng", ex: "Wear rubber boots.", exVi: "Hãy đi ủng cao su." },
+      { word: "BORDER", vi: "Biên giới", ex: "Cross the border.", exVi: "Băng qua biên giới." },
+      { word: "BORE", vi: "Nhàm chán", ex: "Never a bore.", exVi: "Không bao giờ nhàm chán." },
+      { word: "BORN", vi: "Sinh ra", ex: "Born in spring.", exVi: "Sinh ra vào mùa xuân." },
+      { word: "BOSS", vi: "Sếp", ex: "The boss smiles.", exVi: "Người sếp mỉm cười." },
+      { word: "BOTTLE", vi: "Cái chai", ex: "A water bottle.", exVi: "Một chai nước." },
+      { word: "BOTTOM", vi: "Đáy / Dưới cùng", ex: "At the bottom of the page.", exVi: "Ở phía dưới cùng của trang." },
+      { word: "BOUNCE", vi: "Nảy lên", ex: "The ball bounces high.", exVi: "Quả bóng nảy cao." },
+      { word: "BOW", vi: "Cái nơ / Cung", ex: "Tie a ribbon bow.", exVi: "Hãy thắt một chiếc nơ ruy băng." },
+      { word: "BOWL", vi: "Cái bát", ex: "A bowl of noodles.", exVi: "Một bát mì." },
+      { word: "BOX", vi: "Cái hộp", ex: "Open the gift box.", exVi: "Hãy mở hộp quà." },
+      { word: "BOY", vi: "Cậu bé", ex: "The boy rides a bike.", exVi: "Cậu bé đang đạp xe." },
+      { word: "BRAIN", vi: "Bộ não", ex: "Read to train your brain.", exVi: "Hãy đọc sách để rèn luyện trí não." },
+      { word: "BRAKE", vi: "Phanh xe", ex: "Press the brake gently.", exVi: "Hãy đạp phanh nhẹ nhàng." },
+      { word: "BRANCH", vi: "Cành cây", ex: "A bird sits on the branch.", exVi: "Một con chim đậu trên cành cây." },
+      { word: "BRAND", vi: "Thương hiệu", ex: "A trusted brand.", exVi: "Một thương hiệu đáng tin cậy." },
+      { word: "BRASS", vi: "Đồng thau", ex: "Shiny brass bell.", exVi: "Chiếc chuông đồng sáng bóng." },
+      { word: "BRAVE", vi: "Dũng cảm", ex: "Be brave and try.", exVi: "Hãy dũng cảm và thử sức." },
+      { word: "BREEZE", vi: "Gió nhẹ", ex: "A cool sea breeze.", exVi: "Một làn gió biển mát mẻ." },
+      { word: "BRICK", vi: "Viên gạch", ex: "A red brick wall.", exVi: "Một bức tường gạch đỏ." },
+      { word: "BRIDE", vi: "Cô dâu", ex: "The bride smiles.", exVi: "Cô dâu mỉm cười." },
+      { word: "BRIDGE", vi: "Cây cầu", ex: "Cross the stone bridge.", exVi: "Băng qua cây cầu đá." },
+      { word: "BRIGHT", vi: "Sáng chói", ex: "Bright morning sun.", exVi: "Ánh nắng ban mai rực rỡ." },
+      { word: "BRING", vi: "Mang đến", ex: "Bring your notebook.", exVi: "Hãy mang theo quyển vở của bạn." },
+      { word: "BROAD", vi: "Rộng lớn", ex: "A broad river.", exVi: "Một dòng sông rộng lớn." },
+      { word: "BRONZE", vi: "Đồng", ex: "A bronze medal.", exVi: "Một tấm huy chương đồng." },
+      { word: "BROOK", vi: "Suối nhỏ", ex: "Clear water in the brook.", exVi: "Dòng nước trong vắt dưới suối nhỏ." },
+      { word: "BROOM", vi: "Cái chổi", ex: "Sweep with a broom.", exVi: "Hãy quét nhà bằng chổi." },
+      { word: "BROTHER", vi: "Anh / Em trai", ex: "My brother plays chess.", exVi: "Anh trai tôi chơi cờ vua." },
+      { word: "BROWN", vi: "Màu nâu", ex: "A brown teddy bear.", exVi: "Một chú gấu bông màu nâu." },
+      { word: "BRUSH", vi: "Bàn chải / Cọ", ex: "Brush your teeth.", exVi: "Hãy đánh răng." },
+      { word: "BUBBLE", vi: "Bong bóng", ex: "Soap bubbles float.", exVi: "Những bong bóng xà phòng bay lên." },
+      { word: "BUCKET", vi: "Cái xô", ex: "Fill the bucket with sand.", exVi: "Hãy đổ đầy cát vào xô." },
+      { word: "BUD", vi: "Nụ hoa", ex: "Green buds appear.", exVi: "Những nụ hoa xanh xuất hiện." },
+      { word: "BUDGET", vi: "Ngân sách", ex: "Plan a monthly budget.", exVi: "Hãy lập ngân sách hàng tháng." },
+      { word: "BUFFALO", vi: "Con trâu", ex: "A buffalo in the field.", exVi: "Một con trâu trên cánh đồng." },
+      { word: "BUG", vi: "Con bọ", ex: "A tiny garden bug.", exVi: "Một con bọ nhỏ trong vườn." },
+      { word: "BUILD", vi: "Xây dựng", ex: "Build a sandcastle.", exVi: "Hãy xây một lâu đài cát." },
+      { word: "BULB", vi: "Bóng đèn", ex: "Change the light bulb.", exVi: "Hãy thay bóng đèn." },
+      { word: "BULL", vi: "Bò đực", ex: "A strong bull.", exVi: "Một con bò đực khỏe mạnh." },
+      { word: "BUMP", vi: "Va chạm", ex: "Watch for the speed bump.", exVi: "Hãy chú ý gờ giảm tốc." },
+      { word: "BUNDLE", vi: "Bó", ex: "A bundle of sticks.", exVi: "Một bó củi nhỏ." },
+      { word: "BUNNY", vi: "Thỏ con", ex: "The bunny hops away.", exVi: "Chú thỏ con nhảy đi." },
+      { word: "BURN", vi: "Đốt / Cháy", ex: "Dry wood burns fast.", exVi: "Củi khô cháy rất nhanh." },
+      { word: "BURST", vi: "Vỡ òa", ex: "Balloons burst loudly.", exVi: "Những quả bóng bay nổ lớn." },
+      { word: "BURY", vi: "Chôn", ex: "Dogs bury bones.", exVi: "Những chú chó chôn xương." },
+      { word: "BUSH", vi: "Bụi cây", ex: "Birds hide in the bush.", exVi: "Những chú chim ẩn nấp trong bụi cây." },
+      { word: "BUSHY", vi: "Rậm rạp", ex: "A bushy tail.", exVi: "Một chiếc đuôi rậm rạp." },
+      { word: "BUSINESS", vi: "Kinh doanh", ex: "Run a small business.", exVi: "Điều hành một doanh nghiệp nhỏ." },
+      { word: "BUSY", vi: "Bận rộn", ex: "Today is very busy.", exVi: "Hôm nay rất bận rộn." },
+      { word: "BUTTER", vi: "Bơ", ex: "Spread butter on toast.", exVi: "Hãy phết bơ lên bánh mì nướng." },
+      { word: "BUTTON", vi: "Cái nút", ex: "Press the start button.", exVi: "Hãy nhấn nút bắt đầu." },
+      { word: "CABIN", vi: "Cabin / Nhà gỗ", ex: "A cozy mountain cabin.", exVi: "Một căn nhà gỗ ấm cúng trên núi." },
+      { word: "CABLE", vi: "Dây cáp", ex: "Plug in the cable.", exVi: "Hãy cắm dây cáp vào." },
+      { word: "CAGE", vi: "Cái lồng", ex: "A bird cage.", exVi: "Một chiếc lồng chim." },
+      { word: "CALENDAR", vi: "Lịch", ex: "Mark the date on the calendar.", exVi: "Hãy đánh dấu ngày trên lịch." },
+      { word: "CALF", vi: "Con bê", ex: "The calf stays near its mother.", exVi: "Chú bê con ở gần mẹ nó." },
+      { word: "CALL", vi: "Gọi", ex: "Call me tonight.", exVi: "Hãy gọi cho tôi tối nay." },
+      { word: "CALM", vi: "Bình tĩnh", ex: "Stay calm in tests.", exVi: "Hãy giữ bình tĩnh trong các bài kiểm tra." },
+      { word: "CAMEL", vi: "Lạc đà", ex: "Camels cross the desert.", exVi: "Lạc đà băng qua sa mạc." },
+      { word: "CAMERA", vi: "Máy ảnh", ex: "Take a photo with the camera.", exVi: "Hãy chụp ảnh bằng máy ảnh." },
+      { word: "CAMP", vi: "Cắm trại", ex: "Camp near the lake.", exVi: "Cắm trại gần hồ." },
+      { word: "CAN", vi: "Lon / Có thể", ex: "A soda can.", exVi: "Một lon nước ngọt." },
+      { word: "CANAL", vi: "Kênh đào", ex: "Boats pass through the canal.", exVi: "Những con thuyền đi qua kênh đào." },
+      { word: "CANDLE", vi: " cây nến", ex: "Light the birthday candle.", exVi: "Hãy thắp nến sinh nhật." },
+      { word: "CANDY", vi: "Kẹo", ex: "Sweet fruit candy.", exVi: "Kẹo trái cây ngọt ngào." },
+      { word: "CANNON", vi: "Đại bác", ex: "An old fort cannon.", exVi: "Một khẩu đại bác pháo đài cổ." },
+      { word: "CANOE", vi: "Xuồng ba lá", ex: "Paddle the canoe.", exVi: "Hãy chèo chiếc xuồng." },
+      { word: "CAP", vi: "Mũ lưỡi trai", ex: "Wear a baseball cap.", exVi: "Hãy đội mũ lưỡi trai." },
+      { word: "CAPE", vi: "Áo choàng / Mũi đất", ex: "A red hero cape.", exVi: "Một chiếc áo choàng anh hùng màu đỏ." },
+      { word: "CARD", vi: "Thẻ / Tấm thiệp", ex: "Write a greeting card.", exVi: "Hãy viết một tấm thiệp chúc mừng." },
+      { word: "CARE", vi: "Chăm sóc", ex: "Take care of your health.", exVi: "Hãy chăm sóc sức khỏe của bạn." },
+      { word: "CAREFUL", vi: "Cẩn thận", ex: "Be careful crossing streets.", exVi: "Hãy cẩn thận khi băng qua đường." },
+      { word: "CARPET", vi: "Thảm", ex: "A soft living-room carpet.", exVi: "Một tấm thảm phòng khách mềm mại." },
+      { word: "CARROT", vi: "Cà rốt", ex: "Rabbits love carrots.", exVi: "Những chú thỏ thích cà rốt." },
+      { word: "CARRY", vi: "Mang theo", ex: "Carry the heavy bag.", exVi: "Hãy mang chiếc túi nặng." },
+      { word: "CART", vi: "Xe đẩy", ex: "Push the shopping cart.", exVi: "Hãy đẩy xe đẩy mua sắm." },
+      { word: "CASE", vi: "Trường hợp / Hộp", ex: "A pencil case.", exVi: "Một chiếc hộp đựng bút chì." },
+      { word: "CASH", vi: "Tiền mặt", ex: "Pay with cash.", exVi: "Hãy thanh toán bằng tiền mặt." },
+      { word: "CASTLE", vi: "Lâu đài", ex: "A fairy-tale castle.", exVi: "Một tòa lâu đài trong truyện cổ tích." },
+      { word: "CATCH", vi: "Bắt lấy", ex: "Catch the flying ball.", exVi: "Hãy bắt lấy quả bóng đang bay." },
+      { word: "CATTLE", vi: "Gia súc", ex: "Cattle graze on the hill.", exVi: "Đàn gia súc gặm cỏ trên đồi." },
+      { word: "CAVE", vi: "Hang động", ex: "Echoes inside the cave.", exVi: "Những tiếng vang bên trong hang động." },
+      { word: "CEILING", vi: "Trần nhà", ex: "A lamp hangs from the ceiling.", exVi: "Một chiếc đèn treo trên trần nhà." },
+      { word: "CELL", vi: "Tế bào / Ô", ex: "A tiny cell.", exVi: "Một tế bào nhỏ bé." },
+      { word: "CENT", vi: "Xu", ex: "Save every cent.", exVi: "Hãy tiết kiệm từng xu." },
+      { word: "CENTER", vi: "Trung tâm", ex: "Meet at the town center.", exVi: "Gặp nhau tại trung tâm thị trấn." },
+      { word: "CEREAL", vi: "Ngũ cốc", ex: "Eat cereal for breakfast.", exVi: "Hãy ăn ngũ cốc cho bữa sáng." },
+      { word: "CHAIN", vi: "Dây xích", ex: "A metal chain.", exVi: "Một sợi dây xích kim loại." },
+      { word: "CHALK", vi: "Phấn", ex: "White chalk on the board.", exVi: "Phấn trắng trên bảng." },
+      { word: "CHANCE", vi: "Cơ hội", ex: "Give it another chance.", exVi: "Hãy cho nó thêm một cơ hội nữa." },
+      { word: "CHANGE", vi: "Thay đổi / Tiền lẻ", ex: "Small change in my pocket.", exVi: "Tiền lẻ trong túi tôi." },
+      { word: "CHANNEL", vi: "Kênh", ex: "Switch the TV channel.", exVi: "Hãy chuyển kênh TV." },
+      { word: "CHAPTER", vi: "Chương", ex: "Read chapter one.", exVi: "Hãy đọc chương một." },
+      { word: "CHARGE", vi: "Sạc / Tính phí", ex: "Charge your phone.", exVi: "Hãy sạc điện thoại của bạn." },
+      { word: "CHARM", vi: "Bùa may mắn / Duyên", ex: "A silver charm.", exVi: "Một chiếc bùa may mắn bằng bạc." },
+      { word: "CHASE", vi: "Đuổi theo", ex: "Tom chases Jerry.", exVi: "Tom rượt đuổi Jerry." },
+      { word: "CHEAT", vi: "Gian lận", ex: "Never cheat in exams.", exVi: "Đừng bao giờ gian lận trong thi cử." },
+      { word: "CHECK", vi: "Kiểm tra", ex: "Check your answers.", exVi: "Hãy kiểm tra câu trả lời của bạn." },
+      { word: "CHEEK", vi: "Má", ex: "Rosy cheeks.", exVi: "Đôi má ửng hồng." },
+      { word: "CHEER", vi: "Cổ vũ", ex: "Crowd cheers loudly.", exVi: "Đám đông reo hò lớn." },
+      { word: "CHEF", vi: "Đầu bếp", ex: "The chef cooks soup.", exVi: "Người đầu bếp nấu súp." },
+      { word: "CHERRY", vi: "Quả anh đào", ex: "Red cherries on top.", exVi: "Những quả anh đào đỏ ở phía trên." },
+      { word: "CHEST", vi: "Ngực / Rương", ex: "A wooden treasure chest.", exVi: "Một chiếc rương kho báu bằng gỗ." },
+      { word: "CHEW", vi: "Nhai", ex: "Chew your food slowly.", exVi: "Hãy nhai thức ăn chậm rãi." },
+      { word: "CHICK", vi: "Gà con", ex: "Yellow chicks peep.", exVi: "Những chú gà con màu vàng kêu chiếp chiếp." },
+      { word: "CHIEF", vi: "Thủ lĩnh", ex: "The village chief.", exVi: "Người thủ lĩnh của ngôi làng." },
+      { word: "CHILD", vi: "Đứa trẻ", ex: "Every child loves games.", exVi: "Mọi đứa trẻ đều thích các trò chơi." },
+      { word: "CHILL", vi: "Lạnh lẽo / Thư giãn", ex: "A morning chill.", exVi: "Cái se lạnh buổi sáng." },
+      { word: "CHIMNEY", vi: "Ống khói", ex: "Smoke rises from the chimney.", exVi: "Khói bốc lên từ ống khói." },
+      { word: "CHIN", vi: "Cằm", ex: "Rest your chin.", exVi: "Hãy tựa cằm của bạn." },
+      { word: "CHIP", vi: "Mảnh / Khoai chiên", ex: "Potato chips.", exVi: "Khoai tây chiên giòn." },
+      { word: "CHOICE", vi: "Lựa chọn", ex: "Make a wise choice.", exVi: "Hãy đưa ra một lựa chọn sáng suốt." },
+      { word: "CHOIR", vi: "Dàn hợp xướng", ex: "The choir sings.", exVi: "Dàn hợp xướng đang hát." },
+      { word: "CHOOSE", vi: "Chọn", ex: "Choose a word.", exVi: "Hãy chọn một từ." },
+      { word: "CHOP", vi: "Chặt / Thái", ex: "Chop the herbs.", exVi: "Hãy thái nhỏ các loại rau thơm." },
+      { word: "CHORUS", vi: "Điệp khúc", ex: "Sing the chorus.", exVi: "Hãy hát điệp khúc." },
+      { word: "CHURCH", vi: "Nhà thờ", ex: "Bells ring in the morning.", exVi: "Chuông reo vào buổi sáng." },
+      { word: "CIRCLE", vi: "Hình tròn", ex: "Draw a circle.", exVi: "Hãy vẽ một hình tròn." },
+      { word: "CIRCUS", vi: "Rạp xiếc", ex: "Clowns at the circus.", exVi: "Những chú hề ở rạp xiếc." },
+      { word: "CITY", vi: "Thành phố", ex: "Tall buildings in the city.", exVi: "Những tòa nhà cao tầng trong thành phố." },
+      { word: "CLAIM", vi: "Yêu sách / Khẳng định", ex: "Claim your prize.", exVi: "Hãy nhận giải thưởng của bạn." },
+      { word: "CLAP", vi: "Vỗ tay", ex: "Clap your hands.", exVi: "Hãy vỗ tay." },
+      { word: "CLASS", vi: "Lớp học", ex: "Our English class.", exVi: "Lớp học tiếng Anh của chúng tôi." },
+      { word: "CLAW", vi: "Móng vuốt", ex: "Sharp cat claws.", exVi: "Móng vuốt mèo sắc nhọn." },
+      { word: "CLAY", vi: "Đất sét", ex: "Shape a cup from clay.", exVi: "Hãy nặn một chiếc cốc từ đất sét." },
+      { word: "CLEAN", vi: "Sạch sẽ", ex: "Keep the room clean.", exVi: "Hãy giữ cho căn phòng sạch sẽ." },
+      { word: "CLEAR", vi: "Rõ ràng / Trong", ex: "Clear blue water.", exVi: "Làn nước xanh trong vắt." },
+      { word: "CLERK", vi: "Nhân viên", ex: "Ask the store clerk.", exVi: "Hãy hỏi nhân viên cửa hàng." },
+      { word: "CLEVER", vi: "Thông minh", ex: "Jerry is very clever.", exVi: "Jerry rất thông minh." },
+      { word: "CLIFF", vi: "Vách đá", ex: "Waves hit the cliff.", exVi: "Những con sóng đánh vào vách đá." },
+      { word: "CLIMB", vi: "Leo trèo", ex: "Climb the mountain.", exVi: "Hãy leo núi." },
+      { word: "CLINIC", vi: "Phòng khám", ex: "Visit the health clinic.", exVi: "Hãy đến phòng khám sức khỏe." },
+      { word: "CLIP", vi: "Kẹp", ex: "Use a paper clip.", exVi: "Hãy dùng một chiếc kẹp giấy." },
+      { word: "CLOAK", vi: "Áo choàng", ex: "A dark cloak.", exVi: "Một chiếc áo choàng tối màu." },
+      { word: "CLOSE", vi: "Đóng / Gần", ex: "Close the window.", exVi: "Hãy đóng cửa sổ lại." },
+      { word: "CLOTH", vi: "Vải", ex: "Soft cotton cloth.", exVi: "Vải cotton mềm mại." },
+      { word: "CLUB", vi: "Câu lạc bộ", ex: "Join the music club.", exVi: "Hãy tham gia câu lạc bộ âm nhạc." },
+      { word: "CLUE", vi: "Manh mối", ex: "Find the hidden clue.", exVi: "Hãy tìm manh mối bị giấu." },
+      { word: "COACH", vi: "Huấn luyện viên", ex: "The coach cheers.", exVi: "Huấn luyện viên cổ vũ." },
+      { word: "COAL", vi: "Than đá", ex: "Black coal.", exVi: "Than đá màu đen." },
+      { word: "COAST", vi: "Bờ biển", ex: "Drive along the coast.", exVi: "Lái xe dọc theo bờ biển." },
+      { word: "CODE", vi: "Mã", ex: "Secret code.", exVi: "Mật mã bí mật." },
+      { word: "COFFEE", vi: "Cà phê", ex: "Morning coffee.", exVi: "Cà phê buổi sáng." },
+      { word: "COIL", vi: "Cuộn dây", ex: "A copper coil.", exVi: "Một cuộn dây đồng." },
+      { word: "COLD", vi: "Lạnh", ex: "Cold winter wind.", exVi: "Gió mùa đông lạnh." },
+      { word: "COLLAR", vi: "Cổ áo", ex: "Pop your collar.", exVi: "Hãy bẻ cổ áo lên." },
+      { word: "COLOR", vi: "Màu sắc", ex: "Pick your favorite color.", exVi: "Hãy chọn màu sắc yêu thích của bạn." },
+      { word: "COLT", vi: "Ngựa con", ex: "A young colt.", exVi: "Một chú ngựa con." },
+      { word: "COMB", vi: "Cái lược", ex: "Comb your hair.", exVi: "Hãy chải tóc của bạn." },
+      { word: "COME", vi: "Đến", ex: "Come inside.", exVi: "Hãy vào bên trong." },
+      { word: "COMFORT", vi: "Thoải mái", ex: "Home comfort.", exVi: "Sự thoải mái của ngôi nhà." },
+      { word: "COMIC", vi: "Truyện tranh", ex: "Read a funny comic.", exVi: "Hãy đọc một cuốn truyện tranh hài hước." },
+      { word: "COMMA", vi: "Dấu phẩy", ex: "Add a comma.", exVi: "Hãy thêm một dấu phẩy." },
+      { word: "COMMON", vi: "Phổ biến", ex: "A common word.", exVi: "Một từ phổ biến." },
+      { word: "COMPANY", vi: "Công ty", ex: "A tech company.", exVi: "Một công ty công nghệ." },
+      { word: "COMPARE", vi: "So sánh", ex: "Compare both answers.", exVi: "Hãy so sánh cả hai câu trả lời." },
+      { word: "COMPASS", vi: "La bàn", ex: "North on the compass.", exVi: "Hướng Bắc trên la bàn." },
+      { word: "COMPLETE", vi: "Hoàn thành", ex: "Complete the task.", exVi: "Hãy hoàn thành nhiệm vụ." },
+      { word: "CONCERT", vi: "Buổi hòa nhạc", ex: "Enjoy the concert.", exVi: "Hãy tận hưởng buổi hòa nhạc." },
+      { word: "CONE", vi: "Hình nón", ex: "An ice cream cone.", exVi: "Một cây kem ốc quế." },
+      { word: "COOK", vi: "Nấu ăn", ex: "Cook dinner together.", exVi: "Cùng nhau nấu bữa tối." },
+      { word: "COOKIE", vi: "Bánh quy", ex: "Chocolate chip cookie.", exVi: "Bánh quy sô-cô-la chip." },
+      { word: "COOL", vi: "Mát mẻ", ex: "Cool evening air.", exVi: "Không khí buổi tối mát mẻ." },
+      { word: "COPPER", vi: "Đồng", ex: "Copper wire.", exVi: "Dây đồng." },
+      { word: "COPY", vi: "Sao chép", ex: "Copy the notes.", exVi: "Hãy chép lại các ghi chú." },
+      { word: "CORD", vi: "Dây điện", ex: "Tidy the cord.", exVi: "Hãy gọn gàng dây điện." },
+      { word: "CORE", vi: "Lõi", ex: "The apple core.", exVi: "Lõi quả táo." },
+      { word: "CORK", vi: "Nút bần", ex: "Pop the cork.", exVi: "Hãy bật nút chai." },
+      { word: "CORN", vi: "Ngô / Bắp", ex: "Sweet corn.", exVi: "Ngô ngọt." },
+      { word: "CORNER", vi: "Góc", ex: "Turn at the corner.", exVi: "Hãy rẽ ở góc đường." },
+      { word: "COST", vi: "Chi phí", ex: "Check the cost.", exVi: "Hãy kiểm tra chi phí." },
+      { word: "COTTON", vi: "Bông / Cotton", ex: "Soft cotton shirt.", exVi: "Áo sơ mi cotton mềm mại." },
+      { word: "COUCH", vi: "Ghế dài", ex: "Sit on the couch.", exVi: "Hãy ngồi trên ghế dài." },
+      { word: "COUGH", vi: "Ho", ex: "Cover your cough.", exVi: "Hãy che miệng khi ho." },
+      { word: "COUNT", vi: "Đếm", ex: "Count from one to ten.", exVi: "Hãy đếm từ một đến mười." },
+      { word: "COUNTRY", vi: "Đất nước", ex: "A peaceful country.", exVi: "Một đất nước thanh bình." },
+      { word: "COUPLE", vi: "Cặp đôi", ex: "A happy couple.", exVi: "Một cặp đôi hạnh phúc." },
+      { word: "COURSE", vi: "Khóa học", ex: "An English course.", exVi: "Một khóa học tiếng Anh." },
+      { word: "COURT", vi: "Sân / Tòa", ex: "Tennis court.", exVi: "Sân quần vợt." },
+      { word: "COVER", vi: "Bìa / Che", ex: "Book cover.", exVi: "Bìa sách." },
+      { word: "CRAB", vi: "Con cua", ex: "A red crab.", exVi: "Một con cua màu đỏ." },
+      { word: "CRACK", vi: "Vết nứt", ex: "A small crack.", exVi: "Một vết nứt nhỏ." },
+      { word: "CRADLE", vi: "Cái nôi", ex: "Rock the cradle.", exVi: "Hãy đung đưa chiếc nôi." },
+      { word: "CRAFT", vi: "Thủ công", ex: "Paper craft.", exVi: "Đồ thủ công bằng giấy." },
+      { word: "CRANE", vi: "Cần cẩu / Sếu", ex: "A tall crane.", exVi: "Một chiếc cần cẩu cao." },
+      { word: "CRASH", vi: "Va mạnh", ex: "Waves crash.", exVi: "Những con sóng va mạnh." },
+      { word: "CRAWL", vi: "Bò / Trườn", ex: "Babies crawl.", exVi: "Các em bé biết bò." },
+      { word: "CRAZY", vi: "Điên rồ / Vui nhộn", ex: "A crazy chase.", exVi: "Một cuộc rượt đuổi điên rồ." },
+      { word: "CREAM", vi: "Kem", ex: "Whipped cream.", exVi: "Kem đánh bông." },
+      { word: "CREATE", vi: "Tạo ra", ex: "Create a game.", exVi: "Hãy tạo ra một trò chơi." },
+      { word: "CREEK", vi: "Khe suối", ex: "Clear creek.", exVi: "Con suối trong vắt." },
+      { word: "CREEP", vi: "Lén lút", ex: "Cats creep quietly.", exVi: "Những con mèo rón rén di chuyển." },
+      { word: "CREW", vi: "Phi hành đoàn", ex: "Ship crew.", exVi: "Thủy thủ đoàn của con tàu." },
+      { word: "CRIB", vi: "Cũi", ex: "Baby crib.", exVi: "Cũi em bé." },
+      { word: "CRICKET", vi: "Dế", ex: "Crickets chirp.", exVi: "Những chú dế kêu râm ran." },
+      { word: "CRIME", vi: "Tội phạm", ex: "Detective story.", exVi: "Một câu chuyện trinh thám." },
+      { word: "CRISP", vi: "Giòn", ex: "Crisp apples.", exVi: "Những quả táo giòn." },
+      { word: "CROP", vi: "Mùa màng", ex: "Harvest crop.", exVi: "Thu hoạch mùa màng." },
+      { word: "CROSS", vi: "Băng qua", ex: "Cross the street.", exVi: "Hãy băng qua đường." },
+      { word: "CROWD", vi: "Đám đông", ex: "Cheering crowd.", exVi: "Đám đông đang reo hò." },
+      { word: "CROWN", vi: "Vương miện", ex: "Golden crown.", exVi: "Chiếc vương miện vàng." },
+      { word: "CRUEL", vi: "Tàn nhẫn", ex: "Be kind, not cruel.", exVi: "Hãy tử tế, đừng tàn nhẫn." },
+      { word: "CRUMB", vi: "Mẩu bánh", ex: "Bread crumbs.", exVi: "Những mẩu bánh mì." },
+      { word: "CRUSH", vi: "Nghiền", ex: "Crush ice.", exVi: "Hãy nghiền đá." },
+      { word: "CRUST", vi: "Vỏ bánh", ex: "Crispy crust.", exVi: "Vỏ bánh giòn." },
+      { word: "CRY", vi: "Khóc", ex: "Do not cry.", exVi: "Đừng khóc." },
+      { word: "CUBE", vi: "Hình lập phương", ex: "Ice cube.", exVi: "Viên đá lạnh." }
+    ];
+
+
+    const EXTRA_WORDS_RAW = [
+      ["DANCE","Nhảy múa","They dance happily.","Họ nhảy múa vui vẻ."],
+      ["DARK","Bóng tối","The room is dark.","Căn phòng tối om."],
+      ["DATE","Ngày tháng","Check the date.","Hãy kiểm tra ngày tháng."],
+      ["DAWN","Bình minh","Wake up at dawn.","Thức dậy lúc bình minh."],
+      ["DAY","Ban ngày","Have a nice day.","Chúc một ngày tốt lành."],
+      ["DEAL","Thỏa thuận","It is a fair deal.","Đó là một thỏa thuận công bằng."],
+      ["DEAR","Thân mến","Dear my friend.","Bạn thân mến của tôi."],
+      ["DEEP","Sâu","The lake is deep.","Cái hồ rất sâu."],
+      ["DESERT","Sa mạc","Camels live in the desert.","Lạc đà sống ở sa mạc."],
+      ["DESIGN","Thiết kế","A clever design.","Một thiết kế thông minh."],
+      ["DESIRE","Mong muốn","A desire to learn.","Một mong muốn học hỏi."],
+      ["DESK","Bàn học","Clean your desk.","Hãy dọn sạch bàn học."],
+      ["DETAIL","Chi tiết","Notice every detail.","Hãy chú ý từng chi tiết."],
+      ["DEVICE","Thiết bị","A handy device.","Một thiết bị tiện dụng."],
+      ["DEW","Giọt sương","Morning dew on leaves.","Sương sớm trên lá."],
+      ["DIAL","Quay số","Dial the number.","Hãy quay số điện thoại."],
+      ["DIARY","Nhật ký","Write in your diary.","Hãy viết vào nhật ký của bạn."],
+      ["DICE","Xúc xắc","Roll the dice.","Hãy gieo xúc xắc."],
+      ["DIET","Chế độ ăn","A balanced diet.","Một chế độ ăn cân bằng."],
+      ["DIG","Đào","Dig a small hole.","Hãy đào một cái hố nhỏ."],
+      ["DIME","Đồng mười xu","Save a shiny dime.","Hãy tiết kiệm một đồng mười xu."],
+      ["DINE","Dùng bữa","Dine with family.","Dùng bữa cùng gia đình."],
+      ["DINNER","Bữa tối","Dinner is ready.","Bữa tối đã sẵn sàng."],
+      ["DIRT","Bụi bẩn","Brush off the dirt.","Hãy phủi sạch bụi bẩn."],
+      ["DISC","Cái đĩa tròn","A silver disc.","Một chiếc đĩa bạc."],
+      ["DISH","Món ăn / Đĩa","Wash the dish.","Hãy rửa đĩa."],
+      ["DITCH","Cái mương","Jump over the ditch.","Nhảy qua cái mương."],
+      ["DIVE","Lặn","Dive into the pool.","Lặn xuống hồ bơi."],
+      ["DOCK","Bến tàu","Boats at the dock.","Những con thuyền ở bến tàu."],
+      ["DOCTOR","Bác sĩ","Visit the doctor.","Hãy đi khám bác sĩ."],
+      ["DOLL","Búp bê","A cute paper doll.","Một con búp bê giấy dễ thương."],
+      ["DOME","Mái vòm","A golden dome.","Một mái vòm bằng vàng."],
+      ["DONKEY","Con lừa","The donkey carries bags.","Con lừa chở những chiếc túi."],
+      ["DONOR","Người quyên góp","A kind blood donor.","Một người hiến máu tốt bụng."],
+      ["DOT","Dấu chấm","Connect the dots.","Hãy nối các dấu chấm lại."],
+      ["DOUGH","Bột nhào","Knead the bread dough.","Hãy nhào bột làm bánh mì."],
+      ["DOVE","Chim bồ câu","A white peace dove.","Một chú chim bồ câu trắng hòa bình."],
+      ["DOWN","Xuống dưới","Sit down please.","Xin mời ngồi xuống."],
+      ["DRAFT","Bản nháp","Write a rough draft.","Hãy viết một bản nháp."],
+      ["DRAGON","Con rồng","A flying dragon.","Một con rồng biết bay."],
+      ["DRAIN","Ống thoát nước","Clear the drain.","Hãy thông ống thoát nước."],
+      ["DRAMA","Vở kịch","Watch a school drama.","Xem một vở kịch ở trường."],
+      ["DRAW","Vẽ","Draw a big house.","Hãy vẽ một ngôi nhà lớn."],
+      ["DREAM","Giấc mơ","Follow your dream.","Hãy theo đuổi ước mơ của bạn."],
+      ["DRESS","Váy đầm","A blue summer dress.","Một chiếc váy mùa hè màu xanh."],
+      ["DRIFT","Trôi dạt","Clouds drift slowly.","Những đám mây trôi chậm rãi."],
+      ["DRILL","Khoan / Luyện tập","A fire drill.","Một buổi diễn tập phòng cháy."],
+      ["DRINK","Đồ uống","Drink fresh water.","Hãy uống nước sạch."],
+      ["DRIVE","Lái xe","Drive safely home.","Hãy lái xe về nhà an toàn."],
+      ["DROP","Giọt / Làm rơi","A drop of rain.","Một giọt mưa."],
+      ["DRUM","Cái trống","Beat the big drum.","Hãy đánh chiếc trống lớn."],
+      ["DRY","Khô ráo","Keep the towel dry.","Hãy giữ khăn khô ráo."],
+      ["DUEL","Trận đấu tay đôi","A friendly chess duel.","Một trận đấu cờ thân thiện."],
+      ["DUNE","Cồn cát","Tall desert dunes.","Những cồn cát cao trên sa mạc."],
+      ["DUSK","Hoàng hôn","Stars appear at dusk.","Các vì sao xuất hiện lúc hoàng hôn."],
+      ["DUST","Bụi","Wipe away the dust.","Hãy lau sạch bụi."],
+      ["DUTY","Nhiệm vụ","Do your duty well.","Hãy làm tốt nhiệm vụ của bạn."],
+      ["EAGLE","Đại bàng","The eagle soars high.","Con đại bàng bay lượn trên cao."],
+      ["EARLY","Sớm","Wake up early.","Hãy thức dậy sớm."],
+      ["EARTH","Trái Đất","Protect the Earth.","Hãy bảo vệ Trái Đất."],
+      ["EAST","Hướng Đông","The sun rises in the east.","Mặt trời mọc ở hướng Đông."],
+      ["EASY","Dễ dàng","This game is easy.","Trò chơi này rất dễ."],
+      ["ECHO","Tiếng vang","Hear the cave echo.","Nghe tiếng vang trong hang."],
+      ["EDGE","Cạnh / Mép","Stand near the edge.","Đứng gần mép."],
+      ["EDIT","Chỉnh sửa","Edit your story.","Hãy chỉnh sửa câu chuyện của bạn."],
+      ["EFFORT","Nỗ lực","Make a good effort.","Hãy nỗ lực thật tốt."],
+      ["ELBOW","Khuỷu tay","Bend your elbow.","Hãy gập khuỷu tay của bạn."],
+      ["ELDER","Người lớn tuổi","Respect your elders.","Hãy kính trọng người lớn tuổi."],
+      ["ELEPHANT","Con voi","A huge gray elephant.","Một con voi xám khổng lồ."],
+      ["ELK","Nai sừng tấm","An elk in the woods.","Một con nai sừng tấm trong rừng."],
+      ["EMBLEM","Biểu tượng","A school emblem.","Một biểu tượng của trường."],
+      ["EMPTY","Trống rỗng","The box is empty.","Chiếc hộp trống rỗng."],
+      ["END","Kết thúc","The story ends well.","Câu chuyện kết thúc tốt đẹp."],
+      ["ENEMY","Kẻ thù","Turn enemy to friend.","Biến kẻ thù thành bạn."],
+      ["ENERGY","Năng lượng","Full of energy.","Tràn đầy năng lượng."],
+      ["ENGINE","Động cơ","Start the engine.","Hãy khởi động động cơ."],
+      ["ENJOY","Thưởng thức","Enjoy the music.","Hãy thưởng thức âm nhạc."],
+      ["ENTER","Đi vào","Enter the room.","Hãy bước vào phòng."],
+      ["ENTRY","Lối vào","Main entry gate.","Cổng lối vào chính."],
+      ["EQUAL","Bằng nhau","Two equal parts.","Hai phần bằng nhau."],
+      ["ERASE","Xóa","Erase the pencil mark.","Hãy tẩy vết bút chì."],
+      ["ERROR","Lỗi sai","Fix the small error.","Hãy sửa lỗi nhỏ."],
+      ["ESCAPE","Thoát khỏi","Jerry escapes Tom.","Jerry thoát khỏi Tom."],
+      ["ESSAY","Bài luận","Write a short essay.","Hãy viết một bài luận ngắn."],
+      ["EVEN","Bằng phẳng / Chẵn","An even number.","Một số chẵn."],
+      ["EVENT","Sự kiện","A fun school event.","Một sự kiện trường học vui vẻ."],
+      ["EXACT","Chính xác","The exact time.","Thời gian chính xác."],
+      ["EXAM","Kỳ thi","Pass the exam.","Vượt qua kỳ thi."],
+      ["EXIT","Lối ra","Find the exit sign.","Hãy tìm biển báo lối ra."],
+      ["EXTRA","Thêm","One extra point.","Thêm một điểm nữa."],
+      ["FABLE","Truyện ngụ ngôn","Read a wise fable.","Hãy đọc một truyện ngụ ngôn hay."],
+      ["FACT","Sự thật","Learn a new fact.","Học một sự thật mới."],
+      ["FADE","Phai màu","Colors fade in sun.","Màu sắc phai dưới nắng."],
+      ["FAIR","Công bằng / Hội chợ","Play fair always.","Luôn chơi công bằng."],
+      ["FAIRY","Nàng tiên","A kind fairy.","Một nàng tiên tốt bụng."],
+      ["FAITH","Niềm tin","Have faith in yourself.","Hãy tin tưởng vào chính mình."],
+      ["FALL","Rơi / Mùa thu","Leaves fall down.","Những chiếc lá rơi xuống."],
+      ["FAME","Danh tiếng","Fame comes slowly.","Danh tiếng đến chậm rãi."],
+      ["FAMILY","Gia đình","Love your family.","Hãy yêu thương gia đình của bạn."],
+      ["FAN","Cái quạt / Người hâm mộ","Turn on the fan.","Hãy bật quạt lên."],
+      ["FANCY","Lộng lẫy","A fancy hat.","Một chiếc mũ đẹp lộng lẫy."],
+      ["FAR","Xa","Not too far away.","Không quá xa."],
+      ["FARE","Giá vé","Pay the bus fare.","Hãy trả tiền vé xe buýt."],
+      ["FAST","Nhanh","Jerry runs fast.","Jerry chạy rất nhanh."],
+      ["FAT","Béo / Mập","A fat lazy cat.","Một con mèo béo lười biếng."],
+      ["FATHER","Cha / Bố","My father reads books.","Bố tôi đọc sách."],
+      ["FAULT","Lỗi","It is not your fault.","Đó không phải lỗi của bạn."],
+      ["FAWN","Nai con","A gentle fawn.","Một chú nai con hiền lành."],
+      ["FEAR","Nỗi sợ","Face your fear.","Hãy đối mặt với nỗi sợ."],
+      ["FEAST","Bữa tiệc","A holiday feast.","Một bữa tiệc ngày lễ."],
+      ["FEATHER","Lông vũ","A light bird feather.","Một chiếc lông chim nhẹ."],
+      ["FEED","Cho ăn","Feed the hungry fish.","Hãy cho đàn cá đói ăn."],
+      ["FEEL","Cảm thấy","Feel happy today.","Hôm nay cảm thấy vui vẻ."],
+      ["FENCE","Hàng rào","Paint the wood fence.","Hãy sơn hàng rào gỗ."],
+      ["FERN","Cây dương xỉ","A green forest fern.","Một cây dương xỉ xanh trong rừng."],
+      ["FERRY","Chuyến phà","Take the ferry boat.","Đi bằng chuyến phà."],
+      ["FEVER","Cơn sốt","Rest with a fever.","Nghỉ ngơi khi bị sốt."],
+      ["FIELD","Cánh đồng","Run in the field.","Chạy trên cánh đồng."],
+      ["FIG","Quả sung","A sweet dried fig.","Một quả sung khô ngọt."],
+      ["FIGHT","Chiến đấu","Fight for good.","Chiến đấu vì điều tốt."],
+      ["FILE","Tập tin","Save the HTML file.","Hãy lưu file HTML."],
+      ["FILL","Làm đầy","Fill the blue cup.","Hãy rót đầy chiếc cốc xanh."],
+      ["FILM","Bộ phim","Watch a cartoon film.","Xem một bộ phim hoạt hình."],
+      ["FINAL","Cuối cùng","The final round.","Vòng đấu cuối cùng."],
+      ["FIND","Tìm thấy","Find the missing word.","Hãy tìm từ còn thiếu."],
+      ["FINE","Tốt / Khỏe","I am doing fine.","Tôi vẫn ổn."],
+      ["FINGER","Ngón tay","Point your finger.","Hãy chỉ ngón tay của bạn."],
+      ["FIRST","Đầu tiên","Win the first prize.","Giành giải nhất."],
+      ["FIT","Vừa vặn / Khỏe","Stay fit and active.","Hãy giữ dáng và năng động."],
+      ["FIX","Sửa chữa","Fix the broken toy.","Hãy sửa món đồ chơi bị hỏng."],
+      ["FLAME","Ngọn lửa","A tiny candle flame.","Một ngọn lửa nến nhỏ."],
+      ["FLASH","Tia chớp","A bright camera flash.","Một tia sáng máy ảnh chói."],
+      ["FLAT","Bằng phẳng","A flat green field.","Một cánh đồng xanh bằng phẳng."],
+      ["FLAVOR","Hương vị","Sweet vanilla flavor.","Hương vị vani ngọt ngào."],
+      ["FLEA","Bọ chét","A tiny jumping flea.","Một con bọ chét nhỏ biết nhảy."],
+      ["FLEET","Hạm đội","A fleet of ships.","Một hạm đội tàu."],
+      ["FLIGHT","Chuyến bay","A smooth flight.","Một chuyến bay êm ái."],
+      ["FLOAT","Nổi","Leaves float on water.","Lá nổi trên mặt nước."],
+      ["FLOCK","Đàn chim","A flock of birds.","Một đàn chim."],
+      ["FLOOD","Lũ lụt","Heavy rain brings flood.","Mưa lớn gây ra lũ lụt."],
+      ["FLOOR","Sàn nhà","Sweep the clean floor.","Hãy quét sàn nhà sạch."],
+      ["FLOUR","Bột mì","Bake with white flour.","Nướng bánh bằng bột mì trắng."],
+      ["FLOW","Chảy","Water flows smoothly.","Nước chảy êm đềm."],
+      ["FLUTE","Cây sáo","Play the wooden flute.","Hãy thổi cây sáo gỗ."],
+      ["FLY","Bay / Con ruồi","Birds fly in the sky.","Chim bay trên bầu trời."],
+      ["FOAM","Bọt","White sea foam.","Bọt biển trắng xóa."],
+      ["FOCUS","Tập trung","Focus on the goal.","Hãy tập trung vào mục tiêu."],
+      ["FOG","Sương mù","Thick morning fog.","Sương mù dày đặc buổi sáng."],
+      ["FOLD","Gấp","Fold the paper plane.","Hãy gấp chiếc máy bay giấy."],
+      ["FOLK","Dân gian","Sing a folk song.","Hãy hát một bài dân ca."],
+      ["FOND","Yêu thích","Fond of sweet apples.","Thích những quả táo ngọt."],
+      ["FONT","Phông chữ","Choose a clear font.","Hãy chọn phông chữ rõ ràng."],
+      ["FOOL","Kẻ ngốc","Do not act like a fool.","Đừng hành động ngớ ngẩn."],
+      ["FORCE","Lực","A gentle wind force.","Một lực gió nhẹ."],
+      ["FORK","Cái nĩa","Eat with a fork.","Hãy ăn bằng nĩa."],
+      ["FORM","Hình dạng / Biểu mẫu","Fill out the form.","Hãy điền vào biểu mẫu."],
+      ["FORT","Pháo đài","An old stone fort.","Một pháo đài đá cổ."],
+      ["FORWARD","Phía trước","Step forward boldly.","Bước về phía trước mạnh dạn."],
+      ["FOX","Con cáo","A clever red fox.","Một con cáo đỏ thông minh."],
+      ["FRAME","Khung ảnh","A wooden photo frame.","Một khung ảnh bằng gỗ."],
+      ["FREE","Tự do / Miễn phí","Feel free to try.","Hãy thoải mái thử sức."],
+      ["FRESH","Tươi mới","Fresh morning air.","Không khí buổi sáng trong lành."],
+      ["FRIEND","Bạn bè","A loyal true friend.","Một người bạn trung thành thực sự."],
+      ["FRONT","Phía trước","Sit in the front row.","Ngồi ở hàng ghế đầu."],
+      ["FROST","Sương giá","White winter frost.","Sương giá mùa đông trắng xóa."],
+      ["FROWN","Nhíu mày","Smile, do not frown.","Hãy mỉm cười, đừng nhíu mày."],
+      ["FUEL","Nhiên liệu","Check the car fuel.","Hãy kiểm tra nhiên liệu xe."],
+      ["FULL","Đầy","The glass is full.","Cái ly đã đầy."],
+      ["FUN","Niềm vui","Have lots of fun.","Chúc có thật nhiều niềm vui."],
+      ["FUNNY","Hài hước","A funny cartoon chase.","Một màn rượt đuổi hoạt hình hài hước."],
+      ["FUR","Lông thú","Soft gray cat fur.","Bộ lông mèo màu xám mềm mượt."],
+      ["FUTURE","Tương lai","Build a bright future.","Xây dựng một tương lai tươi sáng."],
+      ["GAIN","Đạt được","Gain useful skills.","Đạt được những kỹ năng hữu ích."],
+      ["GATE","Cái cổng","Open the front gate.","Hãy mở cổng trước."],
+      ["GAZE","Nhìn chăm chú","Gaze at the bright moon.","Ngắm nhìn vầng trăng sáng."],
+      ["GEAR","Bánh răng / Dụng cụ","Pack your camp gear.","Hãy chuẩn bị đồ cắm trại."],
+      ["GEM","Đá quý","A shiny green gem.","Một viên đá quý màu xanh lấp lánh."],
+      ["GENTLE","Dịu dàng","A gentle spring breeze.","Một làn gió xuân dịu dàng."],
+      ["GIANT","Khổng lồ","A giant oak tree.","Một cây sồi khổng lồ."],
+      ["GIRL","Cô bé","The girl sings well.","Cô bé hát rất hay."],
+      ["GLAD","Vui mừng","Glad to see you.","Rất vui được gặp bạn."],
+      ["GLANCE","Liếc nhìn","Take a quick glance.","Hãy liếc nhìn nhanh."],
+      ["GLARE","Chói mắt","Bright sun glare.","Ánh nắng mặt trời chói mắt."],
+      ["GLIDE","Lướt đi","Swans glide on water.","Thiên nga lướt trên mặt nước."],
+      ["GLOBE","Quả địa cầu","Spin the classroom globe.","Xoay quả địa cầu lớp học."],
+      ["GLOVE","Găng tay","Tom wears white gloves.","Tom đeo găng tay trắng."],
+      ["GLOW","Tỏa sáng","Fireflies glow at night.","Đom đóm tỏa sáng trong đêm."],
+      ["GLUE","Keo dán","Stick it with glue.","Hãy dán nó bằng keo."],
+      ["GOAL","Mục tiêu","Reach your daily goal.","Đạt được mục tiêu hàng ngày."],
+      ["GOOD","Tốt","Do a good job.","Hãy làm thật tốt."],
+      ["GOOSE","Con ngỗng","A white farm goose.","Một con ngỗng trắng ở nông trại."],
+      ["GRACE","Duyên dáng","Move with grace.","Di chuyển một cách duyên dáng."],
+      ["GRADE","Điểm số / Lớp","Get a high grade.","Đạt điểm số cao."],
+      ["GRAIN","Hạt ngũ cốc","A grain of rice.","Một hạt gạo."],
+      ["GRAND","Hùng vĩ","A grand mountain view.","Một khung cảnh núi non hùng vĩ."],
+      ["GRANT","Ban cho","Grant a birthday wish.","Ban cho một điều ước sinh nhật."],
+      ["GRASP","Nắm bắt","Grasp the main idea.","Nắm bắt ý chính."],
+      ["GRAVE","Nghiêm trọng","A grave mistake.","Một sai lầm nghiêm trọng."],
+      ["GRAY","Màu xám","Tom is a gray cat.","Tom là một chú mèo màu xám."],
+      ["GREAT","Tuyệt vời","Have a great time.","Chúc có khoảng thời gian tuyệt vời."],
+      ["GREEN","Màu xanh lá","Fresh green leaves.","Những chiếc lá xanh tươi."],
+      ["GREET","Chào hỏi","Greet your teacher.","Hãy chào hỏi giáo viên của bạn."],
+      ["GRID","Lưới","Draw on a square grid.","Hãy vẽ trên lưới ô vuông."],
+      ["GRIN","Cười toe toét","A wide happy grin.","Một nụ cười tươi toe toét."],
+      ["GRIP","Nắm chặt","Keep a firm grip.","Hãy nắm thật chắc."],
+      ["GROOM","Chú rể","The groom smiles.","Chú rể mỉm cười."],
+      ["GROUND","Mặt đất","Sit on the ground.","Ngồi trên mặt đất."],
+      ["GROUP","Nhóm","Work in a group.","Làm việc theo nhóm."],
+      ["GROW","Lớn lên / Trồng","Plants grow with sun.","Cây cối lớn lên nhờ ánh nắng."],
+      ["GUARD","Người bảo vệ","A brave night guard.","Một người bảo vệ đêm dũng cảm."],
+      ["GUESS","Đoán","Guess the next letter.","Hãy đoán chữ cái tiếp theo."],
+      ["GUEST","Vị khách","Welcome our guest.","Chào mừng vị khách của chúng tôi."],
+      ["GUIDE","Người hướng dẫn","Read the short guide.","Hãy đọc hướng dẫn ngắn."],
+      ["GUITAR","Đàn ghi-ta","Play the guitar.","Hãy chơi đàn ghi-ta."],
+      ["GULP","Nuốt ực","A quick gulp of water.","Uống một ngụm nước nhanh."],
+      ["GUM","Kẹo cao su","Sweet mint gum.","Kẹo cao su bạc hà ngọt."],
+      ["HABIT","Thói quen","A good reading habit.","Một thói quen đọc sách tốt."],
+      ["HAIR","Mái tóc","Brush your hair.","Hãy chải tóc của bạn."],
+      ["HALF","Một nửa","Cut it in half.","Hãy cắt nó làm đôi."],
+      ["HALL","Sảnh","Walk down the hall.","Đi dọc theo hành lang."],
+      ["HAM","Giăm bông","A ham sandwich.","Một chiếc bánh mì kẹp giăm bông."],
+      ["HAMMER","Cái búa","Use a small hammer.","Hãy dùng một cái búa nhỏ."],
+      ["HAPPY","Hạnh phúc / Vui","A happy ending.","Một cái kết hạnh phúc."],
+      ["HARBOR","Bến cảng","Ships in the harbor.","Tàu thuyền trong bến cảng."],
+      ["HARD","Khó / Cứng","Study hard every day.","Học tập chăm chỉ mỗi ngày."],
+      ["HARE","Thỏ rừng","The fast brown hare.","Con thỏ rừng nâu chạy nhanh."],
+      ["HARP","Đàn hạc","Sweet harp melody.","Giai điệu đàn hạc êm dịu."],
+      ["HASTE","Sự vội vàng","Avoid foolish haste.","Tránh sự vội vàng dại dột."],
+      ["HAWK","Diều hâu","The hawk flies high.","Con diều hâu bay cao."],
+      ["HAY","Cỏ khô","Dry golden hay.","Cỏ khô vàng."],
+      ["HAZE","Màn sương mỏng","Light morning haze.","Màn sương sớm mỏng."],
+      ["HEAL","Chữa lành","Time helps heal.","Thời gian giúp chữa lành."],
+      ["HEALTH","Sức khỏe","Health is real wealth.","Sức khỏe là tài sản quý nhất."],
+      ["HEAR","Nghe thấy","Hear the birds sing.","Nghe tiếng chim hót."],
+      ["HEAT","Nhiệt / Sức nóng","Feel the summer heat.","Cảm nhận sức nóng mùa hè."],
+      ["HEAVEN","Thiên đường","Blue sky like heaven.","Bầu trời xanh như thiên đường."],
+      ["HEAVY","Nặng","A heavy wooden box.","Một chiếc hộp gỗ nặng."],
+      ["HEDGE","Hàng rào cây","Trim the garden hedge.","Tỉa hàng rào cây trong vườn."],
+      ["HEEL","Gót chân","Lift your heel.","Nhấc gót chân của bạn lên."],
+      ["HEIGHT","Chiều cao","Measure your height.","Hãy đo chiều cao của bạn."],
+      ["HELLO","Xin chào","Say hello to everyone.","Hãy nói xin chào mọi người."],
+      ["HELMET","Mũ bảo hiểm","Wear a bike helmet.","Hãy đội mũ bảo hiểm xe đạp."],
+      ["HELP","Giúp đỡ","Ask for help.","Hãy nhờ giúp đỡ."],
+      ["HEN","Gà mái","The hen lays eggs.","Con gà mái đẻ trứng."],
+      ["HERB","Thảo mộc","Fresh kitchen herbs.","Các loại rau thơm tươi trong bếp."],
+      ["HERD","Đàn gia súc","A herd of cows.","Một đàn bò."],
+      ["HERO","Anh hùng","A brave story hero.","Một người anh hùng dũng cảm trong truyện."],
+      ["HIDE","Trốn / Giấu","Jerry hides inside.","Jerry trốn ở bên trong."],
+      ["HIGH","Cao","Jump very high.","Nhảy thật cao."],
+      ["HIKE","Đi bộ đường dài","Hike in the hills.","Đi bộ đường dài trên đồi."],
+      ["HINT","Gợi ý","Give me a hint.","Hãy cho tôi một gợi ý."],
+      ["HIPPO","Hà mã","A big river hippo.","Một con hà mã sông lớn."],
+      ["HIVE","Tổ ong","Bees guard the hive.","Ong canh giữ tổ."],
+      ["HOBBY","Sở thích","Reading is my hobby.","Đọc sách là sở thích của tôi."],
+      ["HOLD","Giữ","Hold the cheese tight.","Hãy giữ chặt miếng phô mai."],
+      ["HOLE","Cái lỗ","A tiny mouse hole.","Một cái lỗ chuột nhỏ."],
+      ["HONEST","Trung thực","Always be honest.","Hãy luôn trung thực."],
+      ["HOOD","Mũ trùm đầu","Pull up your hood.","Hãy kéo mũ trùm đầu lên."],
+      ["HOOF","Móng guốc","Horse hoof sound.","Tiếng móng ngựa."],
+      ["HOOK","Cái móc","Hang your coat on the hook.","Treo áo khoác lên móc."],
+      ["HOOP","Vòng tròn","Spin the plastic hoop.","Quay chiếc vòng nhựa."],
+      ["HOP","Nhảy lò cò","Little bunnies hop.","Những chú thỏ con nhảy nhót."],
+      ["HOPE","Hy vọng","Never lose hope.","Đừng bao giờ mất hy vọng."],
+      ["HORN","Cái sừng / Còi","Honk the car horn.","Bấm còi xe hơi."],
+      ["HOST","Chủ nhà","A warm party host.","Một người chủ tiệc thân thiện."],
+      ["HOTEL","Khách sạn","Stay at a nice hotel.","Ở tại một khách sạn đẹp."],
+      ["HOUR","Giờ đồng hồ","Wait for one hour.","Hãy chờ trong một giờ."],
+      ["HUG","Ôm","Give a warm hug.","Hãy trao một cái ôm ấm áp."],
+      ["HUGE","Khổng lồ","A huge blue whale.","Một con cá voi xanh khổng lồ."],
+      ["HUM","Ngân nga","Hum a soft tune.","Ngân nga một giai điệu nhẹ."],
+      ["HUMOR","Khiếu hài hước","Good sense of humor.","Khiếu hài hước tốt."],
+      ["HUNT","Săn tìm","Hunt for treasure.","Đi săn tìm kho báu."],
+      ["HURRY","Vội vã","Hurry to class.","Hãy vội đến lớp."],
+      ["HURT","Đau / Tổn thương","Try not to get hurt.","Cố gắng đừng bị thương."],
+      ["HUT","Túp lều","A small beach hut.","Một túp lều nhỏ trên biển."],
+      ["ICON","Biểu tượng","Click the sound icon.","Hãy bấm vào biểu tượng âm thanh."],
+      ["IDEA","Ý tưởng","That is a great idea.","Đó là một ý tưởng tuyệt vời."],
+      ["IDLE","Nhàn rỗi","Never sit idle.","Đừng bao giờ ngồi không."],
+      ["IGLOO","Lều tuyết","A round snow igloo.","Một ngôi lều tuyết hình tròn."],
+      ["IMAGE","Hình ảnh","A clear bright image.","Một hình ảnh sáng rõ."],
+      ["INCH","Đơn vị inch","Just one inch tall.","Chỉ cao một inch."],
+      ["INDEX","Mục lục","Look at the book index.","Hãy xem mục lục sách."],
+      ["INK","Mực viết","Dark blue pen ink.","Mực bút màu xanh đậm."],
+      ["INSECT","Côn trùng","A tiny green insect.","Một con côn trùng xanh nhỏ."],
+      ["IRON","Sắt / Bàn là","Strong as iron.","Mạnh mẽ như sắt."],
+      ["ISSUE","Vấn đề","Solve the issue.","Hãy giải quyết vấn đề."],
+      ["ITEM","Món đồ","Pick one item.","Hãy chọn một món đồ."],
+      ["IVORY","Màu ngà","Smooth ivory color.","Màu ngà mịn."],
+      ["IVY","Cây thường xuân","Ivy climbs the wall.","Cây thường xuân leo trên tường."],
+      ["JACKET","Áo khoác","Zip up your jacket.","Hãy kéo khóa áo khoác."],
+      ["JADE","Ngọc bích","A green jade ring.","Một chiếc nhẫn ngọc bích xanh."],
+      ["JAW","Xương hàm","Open your jaw.","Hãy mở miệng."],
+      ["JEANS","Quần jean","Wear blue jeans.","Hãy mặc quần jean xanh."],
+      ["JEEP","Xe jeep","A green mountain jeep.","Một chiếc xe jeep leo núi xanh."],
+      ["JET","Máy bay phản lực","A fast silver jet.","Một chiếc phản lực bạc nhanh."],
+      ["JEWEL","Trang sức","A bright blue jewel.","Một viên ngọc sáng xanh."],
+      ["JOB","Công việc","Do a wonderful job.","Làm một công việc tuyệt vời."],
+      ["JOG","Chạy bộ","Jog in the morning.","Chạy bộ vào buổi sáng."],
+      ["JOIN","Tham gia","Join our fun game.","Tham gia trò chơi vui nhộn của chúng tôi."],
+      ["JOKE","Chuyện cười","Tell a clean joke.","Hãy kể một câu chuyện cười."],
+      ["JOLLY","Vui vẻ","A jolly old friend.","Một người bạn cũ vui vẻ."],
+      ["JOURNEY","Hành trình","A long happy journey.","Một hành trình dài hạnh phúc."],
+      ["JOY","Niềm vui","Jump for pure joy.","Nhảy lên vì niềm vui."],
+      ["JUDGE","Trọng tài / Giám khảo","A fair game judge.","Một trọng tài công bằng."],
+      ["JUG","Cái bình","A water jug.","Một cái bình đựng nước."],
+      ["JUMP","Nhảy","Jerry jumps high.","Jerry nhảy cao."],
+      ["JUNE","Tháng Sáu","Sunny days in June.","Những ngày nắng tháng Sáu."],
+      ["JUNGLE","Rừng rậm","Wild jungle plants.","Cây cối rừng rậm hoang dã."],
+      ["JUST","Vừa mới / Công bằng","Just in time.","Vừa kịp lúc."],
+      ["KAYAK","Thuyền kayak","Paddle a yellow kayak.","Chèo chiếc thuyền kayak vàng."],
+      ["KEEN","Hăng hái","Keen to learn English.","Hăng hái học tiếng Anh."],
+      ["KEEP","Giữ","Keep practicing daily.","Hãy tiếp tục luyện tập mỗi ngày."],
+      ["KETTLE","Ấm đun nước","The kettle whistles.","Ấm nước đang reo."],
+      ["KICK","Đá","Kick the soccer ball.","Đá quả bóng đá."],
+      ["KID","Trẻ em","Every kid can play.","Mọi đứa trẻ đều có thể chơi."],
+      ["KIND","Tử tế","Be kind to animals.","Hãy tử tế với động vật."],
+      ["KISS","Nụ hôn","A sweet goodnight kiss.","Một nụ hôn chúc ngủ ngon."],
+      ["KIT","Bộ dụng cụ","A small art kit.","Một bộ dụng cụ vẽ nhỏ."],
+      ["KITTEN","Mèo con","A playful little kitten.","Một chú mèo con tinh nghịch."],
+      ["KNEE","Đầu gối","Bend your knee.","Hãy gập đầu gối."],
+      ["KNIGHT","Hiệp sĩ","A brave stone knight.","Một hiệp sĩ dũng cảm."],
+      ["KNIT","Đan len","Knit a warm scarf.","Đan một chiếc khăn ấm."],
+      ["KNOB","Núm cửa","Turn the door knob.","Hãy vặn nắm đấm cửa."],
+      ["KNOCK","Gõ cửa","Knock on the door.","Hãy gõ cửa."],
+      ["KNOT","Nút thắt","Tie a strong knot.","Hãy buộc một nút thắt chặt."],
+      ["KNOW","Biết","Know the answer.","Biết câu trả lời."],
+      ["KOALA","Gấu túi","A sleepy gray koala.","Một chú gấu túi xám buồn ngủ."],
+      ["LAB","Phòng thí nghiệm","A clean science lab.","Một phòng thí nghiệm khoa học sạch."],
+      ["LABEL","Nhãn mác","Read the box label.","Hãy đọc nhãn trên hộp."],
+      ["LACE","Dây buộc / Ren","Tie your shoe lace.","Hãy buộc dây giày."],
+      ["LACK","Thiếu","No lack of fun.","Không thiếu niềm vui."],
+      ["LADDER","Cái thang","Climb the wooden ladder.","Leo lên chiếc thang gỗ."],
+      ["LADY","Quý cô","A polite young lady.","Một cô gái lịch sự."],
+      ["LAMB","Cừu non","A soft white lamb.","Một chú cừu non trắng mềm."],
+      ["LAND","Đất liền","Safe on dry land.","An toàn trên đất liền."],
+      ["LANE","Làn đường","Walk in the bike lane.","Đi ở làn đường xe đạp."],
+      ["LARGE","Rộng lớn","A large playground.","Một sân chơi rộng lớn."],
+      ["LARK","Chim sơn ca","The lark sings sweetly.","Chim sơn ca hót ngọt ngào."],
+      ["LAST","Cuối cùng","The last letter card.","Tấm thẻ chữ cuối cùng."],
+      ["LATE","Muộn","Never arrive late.","Đừng bao giờ đến muộn."],
+      ["LAUGH","Cười lớn","We laugh together.","Chúng tôi cười cùng nhau."],
+      ["LAVA","Dung nham","Hot red volcano lava.","Dung nham núi lửa nóng đỏ."],
+      ["LAWN","Bãi cỏ","Cut the green lawn.","Cắt bãi cỏ xanh."],
+      ["LAYER","Tầng / Lớp","A thin cake layer.","Một lớp bánh mỏng."],
+      ["LAZY","Lười biếng","Do not be lazy.","Đừng lười biếng."],
+      ["LEAD","Dẫn đầu","Lead the team well.","Dẫn dắt đội thật tốt."],
+      ["LEAN","Nghiêng / Gầy","Lean forward slightly.","Hơi nghiêng người về trước."],
+      ["LEAP","Nhảy vọt","A giant frog leap.","Một cú nhảy vọt của ếch."],
+      ["LEARN","Học hỏi","Learn new words daily.","Học từ mới mỗi ngày."],
+      ["LEFT","Bên trái","Look to the left.","Hãy nhìn sang bên trái."],
+      ["LEND","Cho mượn","Lend me a pen.","Cho tôi mượn một cây bút."],
+      ["LENS","Ống kính","Clean the camera lens.","Lau sạch ống kính máy ảnh."],
+      ["LEVEL","Cấp độ","Reach the next level.","Lên cấp độ tiếp theo."],
+      ["LID","Cái nắp","Close the jar lid.","Đóng nắp lọ lại."],
+      ["LIFE","Cuộc sống","Enjoy a happy life.","Tận hưởng một cuộc sống vui vẻ."],
+      ["LIFT","Nhấc lên","Lift the light box.","Hãy nhấc chiếc hộp nhẹ."],
+      ["LIGHT","Ánh sáng / Nhẹ","Turn on the light.","Hãy bật đèn lên."],
+      ["LIKE","Thích","I like this game.","Tôi thích trò chơi này."],
+      ["LILY","Hoa loa kèn","A white pond lily.","Một bông hoa súng trắng trên ao."],
+      ["LIME","Chanh xanh","Fresh green lime juice.","Nước chanh xanh tươi."],
+      ["LINE","Đường thẳng / Dòng","Stand in a straight line.","Đứng thành một hàng thẳng."],
+      ["LINK","Liên kết","Click the safe link.","Hãy bấm vào liên kết an toàn."],
+      ["LIP","Đôi môi","Smile with your lips.","Mỉm cười bằng đôi môi."],
+      ["LIST","Danh sách","Make a shopping list.","Lập một danh sách mua sắm."],
+      ["LIVE","Sống","Live near the sea.","Sống gần biển."],
+      ["LOAD","Chất hàng / Tải","Load the heavy cart.","Chất đồ lên xe đẩy."],
+      ["LOAF","Ổ bánh mì","A warm loaf of bread.","Một ổ bánh mì ấm."],
+      ["LOAN","Khoản vay","Repay the small loan.","Trả lại khoản vay nhỏ."],
+      ["LOCK","Khóa lại","Lock the front door.","Khóa cửa trước lại."],
+      ["LOG","Khúc gỗ","Sit on a fallen log.","Ngồi trên khúc gỗ đổ."],
+      ["LONG","Dài","A long summer day.","Một ngày hè dài."],
+      ["LOOK","Nhìn","Look at the screen.","Hãy nhìn vào màn hình."],
+      ["LOOP","Vòng lặp","Repeat the music loop.","Lặp lại vòng nhạc."],
+      ["LOSE","Thua / Mất","Never lose focus.","Đừng bao giờ mất tập trung."],
+      ["LOT","Nhiều","Thanks a lot.","Cảm ơn rất nhiều."],
+      ["LOUD","To / Ồn","Too loud music.","Âm nhạc quá to."],
+      ["LOVE","Yêu thương","Love to read books.","Yêu thích việc đọc sách."],
+      ["LOW","Thấp","A low wooden fence.","Một hàng rào gỗ thấp."],
+      ["LUCK","May mắn","Good luck to you.","Chúc bạn may mắn."],
+      ["LUMP","Cục / Mẩu","A lump of sugar.","Một viên đường."],
+      ["LUNCH","Bữa trưa","Eat a healthy lunch.","Ăn một bữa trưa lành mạnh."],
+      ["LUNG","Lá phổi","Fresh air for lungs.","Không khí trong lành cho phổi."],
+      ["MAGIC","Phép thuật","A fun magic trick.","Một trò ảo thuật vui."],
+      ["MAIL","Thư từ","Check the daily mail.","Kiểm tra thư hàng ngày."],
+      ["MAIN","Chính","The main street.","Con phố chính."],
+      ["MAKE","Làm / Tạo ra","Make a new word.","Hãy tạo ra một từ mới."],
+      ["MALL","Trung tâm mua sắm","Walk in the mall.","Đi dạo trong trung tâm mua sắm."],
+      ["MAN","Người đàn ông","A polite kind man.","Một người đàn ông lịch sự tốt bụng."],
+      ["MANGO","Quả xoài","Sweet yellow mango.","Quả xoài vàng ngọt."],
+      ["MANY","Nhiều","Many words to learn.","Nhiều từ để học."],
+      ["MARCH","Tháng Ba / Hành quân","Warm wind in March.","Gió ấm tháng Ba."],
+      ["MARK","Đánh dấu","Mark the right spot.","Đánh dấu đúng vị trí."],
+      ["MARS","Sao Hỏa","The red planet Mars.","Hành tinh đỏ Sao Hỏa."],
+      ["MASS","Khối lượng","Check the total mass.","Kiểm tra tổng khối lượng."],
+      ["MAT","Tấm thảm","Sit on the soft mat.","Ngồi trên tấm thảm mềm."],
+      ["MATCH","Diêm / Trận đấu","Win the chess match.","Thắng trận đấu cờ."],
+      ["MATH","Toán học","Practice math daily.","Luyện tập toán mỗi ngày."],
+      ["MAZE","Mê cung","Escape the garden maze.","Thoát khỏi mê cung vườn."],
+      ["MEAL","Bữa ăn","Share a warm meal.","Chia sẻ một bữa ăn ấm áp."],
+      ["MEAN","Có nghĩa là","What does it mean?","Nó có nghĩa là gì?"],
+      ["MEET","Gặp gỡ","Meet at four o'clock.","Gặp nhau lúc bốn giờ."],
+      ["MELON","Quả dưa","Sweet juicy melon.","Quả dưa ngọt mọng nước."],
+      ["MELT","Tan chảy","Ice melts fast.","Đá tan chảy nhanh."],
+      ["MEMO","Ghi chú","Write a short memo.","Viết một ghi chú ngắn."],
+      ["MEND","Vá / Sửa","Mend the torn shirt.","Vá lại chiếc áo rách."],
+      ["MENU","Thực đơn","Look at the menu.","Hãy xem thực đơn."],
+      ["MERRY","Vui vẻ","A merry festival.","Một lễ hội vui vẻ."],
+      ["MESH","Lưới","A fine wire mesh.","Một tấm lưới kim loại mỏng."],
+      ["MESS","Lộn xộn","Clean up the mess.","Dọn dẹp sự lộn xộn."],
+      ["METAL","Kim loại","Shiny silver metal.","Kim loại bạc sáng bóng."],
+      ["METER","Mét / Đồng hồ đo","One meter long.","Dài một mét."],
+      ["MICE","Những con chuột","Mice love cheese.","Chuột rất thích phô mai."],
+      ["MILD","Dịu nhẹ","Mild autumn weather.","Thời tiết mùa thu dịu nhẹ."],
+      ["MILE","Dặm","Walk a full mile.","Đi bộ đủ một dặm."],
+      ["MILL","Cối xay","An old wind mill.","Một cối xay gió cổ."],
+      ["MIND","Tâm trí","Keep an open mind.","Hãy giữ tâm trí cởi mở."],
+      ["MINE","Của tôi / Mỏ","This book is mine.","Quyển sách này là của tôi."],
+      ["MINT","Bạc hà","Fresh mint leaves.","Lá bạc hà tươi."],
+      ["MISS","Trượt / Nhớ","Tom will miss Jerry.","Tom sẽ chụp hụt Jerry."],
+      ["MIST","Sương mỏng","Cool morning mist.","Làn sương sớm mát mẻ."],
+      ["MITT","Găng tay dày","A baseball mitt.","Một chiếc găng tay bóng chày."],
+      ["MIX","Trộn","Mix the paint colors.","Trộn các màu sơn."],
+      ["MOAT","Hào nước","A deep castle moat.","Một con hào sâu quanh lâu đài."],
+      ["MODE","Chế độ","Select game mode.","Chọn chế độ chơi."],
+      ["MODEL","Mô hình","A small ship model.","Một mô hình tàu nhỏ."],
+      ["MOLE","Chuột chũi","A tiny brown mole.","Một con chuột chũi nâu nhỏ."],
+      ["MOOD","Tâm trạng","In a cheerful mood.","Trong tâm trạng vui vẻ."],
+      ["MOP","Cây lau nhà","Mop the wet floor.","Lau sàn nhà ướt."],
+      ["MORE","Nhiều hơn","Learn more every day.","Học nhiều hơn mỗi ngày."],
+      ["MOSS","Rêu xanh","Soft green rock moss.","Rêu xanh mềm trên đá."],
+      ["MOST","Hầu hết","Most birds can fly.","Hầu hết các loài chim đều bay được."],
+      ["MOTH","Bướm đêm","A moth near the lamp.","Một con bướm đêm gần đèn."],
+      ["MOVE","Di chuyển","Move to the next box.","Di chuyển sang ô tiếp theo."],
+      ["MUCH","Nhiều","Thank you so much.","Cảm ơn bạn rất nhiều."],
+      ["MULE","Con la","A sturdy gray mule.","Một con la xám khỏe."],
+      ["MUSE","Suy ngẫm","Muse under the trees.","Suy ngẫm dưới tán cây."],
+      ["MYTH","Thần thoại","Read an ancient myth.","Đọc một truyện thần thoại cổ."],
+      ["NAIL","Cái đinh / Móng tay","Hammer the nail in.","Đóng cây đinh vào."],
+      ["NAP","Giấc ngủ ngắn","Take a quick nap.","Chợp mắt một giấc ngắn."],
+      ["NAVY","Hải quân / Xanh đậm","Dark navy blue coat.","Áo khoác xanh navy đậm."],
+      ["NEAR","Gần","Stand near the door.","Đứng gần cánh cửa."],
+      ["NEAT","Gọn gàng","Keep your notes neat.","Giữ ghi chép gọn gàng."],
+      ["NEED","Cần","We need more time.","Chúng ta cần thêm thời gian."],
+      ["NEON","Đèn neon","Bright neon lights.","Ánh đèn neon sáng rực."],
+      ["NEW","Mới","Try a new word.","Thử một từ mới."],
+      ["NEWS","Tin tức","Good morning news.","Tin tức buổi sáng tốt lành."],
+      ["NEXT","Tiếp theo","Play the next word.","Chơi từ tiếp theo."],
+      ["NICE","Đẹp / Tốt","A nice sunny day.","Một ngày nắng đẹp."],
+      ["NINE","Số chín","Count to nine.","Đếm đến chín."],
+      ["NOD","Gật đầu","Give a friendly nod.","Gật đầu thân thiện."],
+      ["NOISE","Tiếng ồn","Too much street noise.","Quá nhiều tiếng ồn đường phố."],
+      ["NOON","Buổi trưa","Eat lunch at noon.","Ăn trưa lúc giữa trưa."],
+      ["NORTH","Hướng Bắc","Walk toward the north.","Đi bộ về hướng Bắc."],
+      ["NOTE","Ghi chú / Nốt nhạc","Play a piano note.","Đánh một nốt nhạc piano."],
+      ["NOUN","Danh từ","Cat is a noun.","Cat là một danh từ."],
+      ["NOW","Bây giờ","Start playing now.","Bắt đầu chơi ngay bây giờ."],
+      ["NUMBER","Con số","Pick a lucky number.","Chọn một con số may mắn."],
+      ["NURSE","Y tá","The kind nurse smiles.","Cô y tá tốt bụng mỉm cười."],
+      ["OAK","Cây sồi","A strong oak tree.","Một cây sồi vững chắc."],
+      ["OAR","Mái chèo","Hold the wooden oar.","Cầm mái chèo bằng gỗ."],
+      ["OAT","Yến mạch","Warm oat porridge.","Cháo yến mạch ấm."],
+      ["OBEY","Vâng lời","Obey safety rules.","Tuân thủ quy tắc an toàn."],
+      ["ODD","Lẻ / Lạ","An odd number.","Một số lẻ."],
+      ["OFFER","Đề nghị","A kind offer.","Một lời đề nghị tốt bụng."],
+      ["OFFICE","Văn phòng","Work in an office.","Làm việc trong văn phòng."],
+      ["OFTEN","Thường xuyên","Practice often daily.","Thường xuyên luyện tập mỗi ngày."],
+      ["OKAY","Ổn / Được","Everything is okay.","Mọi thứ đều ổn."],
+      ["OLD","Cũ / Già","An old story book.","Một quyển truyện cũ."],
+      ["OLIVE","Quả ô liu","Green olive oil.","Dầu ô liu xanh."],
+      ["OMELET","Trứng tráng","A hot cheese omelet.","Một đĩa trứng tráng phô mai nóng."],
+      ["ONCE","Một lần","Try at least once.","Hãy thử ít nhất một lần."],
+      ["ONLY","Chỉ","Only one letter left.","Chỉ còn một chữ cái nữa."],
+      ["OPEN","Mở ra","Open the gift box.","Hãy mở hộp quà ra."],
+      ["ORBIT","Quỹ đạo","Planets move in orbit.","Các hành tinh đi theo quỹ đạo."],
+      ["ORDER","Thứ tự / Đặt","In the right order.","Theo đúng thứ tự."],
+      ["ORGAN","Đàn organ / Cơ quan","Play the old organ.","Chơi đàn organ cổ."],
+      ["OTTER","Rái cá","A playful sea otter.","Một chú rái cá biển tinh nghịch."],
+      ["OVEN","Lò nướng","Bake in the oven.","Nướng trong lò."],
+      ["OVER","Qua / Kết thúc","The round is over.","Lượt chơi đã kết thúc."],
+      ["OWN","Sở hữu","Own a small garden.","Sở hữu một khu vườn nhỏ."],
+      ["PACE","Nhịp độ","Keep a steady pace.","Giữ nhịp độ đều đặn."],
+      ["PACK","Đóng gói","Pack your bag neatly.","Sắp xếp túi gọn gàng."],
+      ["PAD","Tập giấy / Đệm","A yellow note pad.","Một tập giấy ghi chú vàng."],
+      ["PAGE","Trang sách","Turn to page ten.","Mở sang trang mười."],
+      ["PAIL","Cái xô","Carry a water pail.","Xách một xô nước."],
+      ["PAIN","Cơn đau","No pain, great gain.","Không đau đớn không thành công."],
+      ["PAIR","Một đôi / Cặp","A pair of shoes.","Một đôi giày."],
+      ["PAL","Bạn thân","A loyal true pal.","Một người bạn thân trung thành."],
+      ["PALM","Lòng bàn tay / Cây cọ","A tall beach palm.","Một cây cọ biển cao."],
+      ["PANDA","Gấu trúc","A cute black panda.","Một chú gấu trúc dễ thương."],
+      ["PANEL","Bảng điều khiển","Look at the panel.","Nhìn vào bảng điều khiển."],
+      ["PART","Phần","The best part of all.","Phần hay nhất trong tất cả."],
+      ["PARTY","Bữa tiệc","A birthday party.","Một bữa tiệc sinh nhật."],
+      ["PASS","Vượt qua","Pass the letter card.","Chuyền tấm thẻ chữ."],
+      ["PAST","Quá khứ","Learn from the past.","Học hỏi từ quá khứ."],
+      ["PASTE","Dán","Copy and paste code.","Sao chép và dán mã."],
+      ["PATH","Con đường nhỏ","Follow the garden path.","Đi theo lối nhỏ trong vườn."],
+      ["PAW","Chân thú","A soft cat paw.","Bàn chân mèo mềm mại."],
+      ["PAY","Trả tiền","Pay at the desk.","Trả tiền tại quầy."],
+      ["PEA","Hạt đậu Hà Lan","Sweet green peas.","Hạt đậu Hà Lan xanh ngọt."],
+      ["PEACE","Hòa bình","Live in peace.","Sống trong hòa bình."],
+      ["PEAK","Đỉnh núi","Reach the mountain peak.","Lên đến đỉnh núi."],
+      ["PEARL","Ngọc trai","A shiny sea pearl.","Một viên ngọc trai biển sáng."],
+      ["PEEL","Gọt vỏ","Peel the sweet banana.","Bóc vỏ quả chuối ngọt."],
+      ["PEEP","Nhìn lén / Kêu chiếp","Chicks peep loudly.","Gà con kêu chiếp chiếp."],
+      ["PEG","Cái chốt","Hang a hat on the peg.","Treo mũ lên chốt."],
+      ["PET","Thú cưng","Feed your pet dog.","Cho chú chó cưng ăn."],
+      ["PHOTO","Bức ảnh","Take a nice photo.","Chụp một bức ảnh đẹp."],
+      ["PIANO","Đàn piano","Play piano notes.","Đánh những nốt đàn piano."],
+      ["PICK","Chọn / Nhặt","Pick the right card.","Chọn đúng tấm thẻ."],
+      ["PIE","Bánh nướng","Warm apple pie.","Bánh táo nướng ấm."],
+      ["PIECE","Mảnh / Miếng","A piece of cheese.","Một miếng phô mai."],
+      ["PILE","Đống","A pile of books.","Một chồng sách."],
+      ["PILL","Viên thuốc","Take a vitamin pill.","Uống một viên vitamin."],
+      ["PILOT","Phi công","The pilot flies safely.","Phi công lái máy bay an toàn."],
+      ["PIN","Cái ghim","Use a tiny pin.","Dùng một chiếc ghim nhỏ."],
+      ["PINK","Màu hồng","Soft pink ears.","Đôi tai hồng nhạt."],
+      ["PINT","Đơn vị panh","A pint of fresh milk.","Một panh sữa tươi."],
+      ["PITCH","Cao độ / Ném","Sing the right pitch.","Hát đúng cao độ."],
+      ["PITY","Đáng tiếc","What a pity.","Thật đáng tiếc."],
+      ["PIZZA","Bánh pizza","Hot cheese pizza.","Bánh pizza phô mai nóng."],
+      ["PLACE","Địa điểm","A quiet nice place.","Một nơi yên tĩnh dễ chịu."],
+      ["PLAN","Kế hoạch","Make a clear plan.","Lập một kế hoạch rõ ràng."],
+      ["PLANE","Máy bay","A paper plane flies.","Chiếc máy bay giấy bay."],
+      ["PLAY","Chơi","Play and learn fast.","Vừa chơi vừa học nhanh."],
+      ["PLEAD","Cầu xin","Plead for one more try.","Xin thêm một lượt nữa."],
+      ["PLOT","Cốt truyện","A clever movie plot.","Một cốt truyện phim hay."],
+      ["PLOW","Cày ruộng","Plow the wet field.","Cày thửa ruộng ướt."],
+      ["PLUG","Phích cắm","Plug in the lamp.","Cắm phích điện đèn."],
+      ["PLUS","Dấu cộng","Add a plus sign.","Thêm dấu cộng."],
+      ["POET","Nhà thơ","A gentle nature poet.","Một nhà thơ thiên nhiên hiền hòa."],
+      ["POINT","Điểm / Chỉ","Earn ten points.","Giành được mười điểm."],
+      ["POLE","Cái cột","A tall flag pole.","Một cột cờ cao."],
+      ["POLL","Bầu chọn","Join the class poll.","Tham gia bình chọn lớp."],
+      ["POLO","Áo/môn polo","A clean polo shirt.","Một chiếc áo polo gọn gàng."],
+      ["POOL","Hồ bơi","Swim in the cool pool.","Bơi trong hồ mát."],
+      ["POOR","Nghèo","Help the poor.","Giúp đỡ người nghèo."],
+      ["POP","Tiếng nổ nhỏ","Balloons pop loudly.","Bóng bay nổ bốp."],
+      ["PORCH","Hiên nhà","Sit on the porch.","Ngồi ở hiên nhà."],
+      ["PORK","Thịt lợn","Cooked pork slice.","Lát thịt lợn chín."],
+      ["PORT","Cảng biển","Ships reach the port.","Tàu cập bến cảng."],
+      ["POSE","Tạo dáng","Strike a funny pose.","Tạo một dáng hài hước."],
+      ["POST","Cột / Đăng bài","Read the new post.","Đọc bài đăng mới."],
+      ["POUR","Rót","Pour warm green tea.","Rót trà xanh ấm."],
+      ["PRAY","Cầu nguyện","Pray for good health.","Cầu mong sức khỏe tốt."],
+      ["PRESS","Nhấn / Ấn","Press the start key.","Nhấn phím bắt đầu."],
+      ["PREY","Con mồi","A clever cat chases prey.","Mèo khôn đuổi theo con mồi."],
+      ["PRIDE","Niềm tự hào","Take pride in work.","Tự hào về công việc."],
+      ["PRINT","In ấn","Print the word list.","In danh sách từ."],
+      ["PRIZE","Giải thưởng","Win the grand prize.","Giành giải thưởng lớn."],
+      ["PROOF","Bằng chứng","Clear written proof.","Bằng chứng rõ ràng."],
+      ["PROUD","Tự hào","Feel proud of yourself.","Hãy tự hào về bản thân."],
+      ["PULL","Kéo","Pull the long rope.","Kéo sợi dây dài."],
+      ["PUMP","Cái bơm","Pump the bike tire.","Bơm lốp xe đạp."],
+      ["PURE","Tinh khiết","Pure mountain water.","Nước núi tinh khiết."],
+      ["PUSH","Đẩy","Push the heavy door.","Đẩy cánh cửa nặng."],
+      ["QUAIL","Chim cút","A tiny brown quail.","Một chú chim cút nâu nhỏ."],
+      ["QUART","Lít Anh","A quart of milk.","Một lít sữa."],
+      ["QUICK","Nhanh chóng","Give a quick answer.","Đưa ra câu trả lời nhanh."],
+      ["QUIET","Yên tĩnh","A quiet library room.","Một phòng thư viện yên tĩnh."],
+      ["QUILT","Chăn chần","A warm patchwork quilt.","Một chiếc chăn chần ấm."],
+      ["QUIT","Từ bỏ","Never quit trying.","Đừng bao giờ bỏ cuộc."],
+      ["QUOTE","Trích dẫn","Read a wise quote.","Đọc một câu trích dẫn hay."],
+      ["RACE","Cuộc đua","Win the running race.","Thắng cuộc đua chạy."],
+      ["RACK","Giá để đồ","Shoes on the rack.","Giày trên giá."],
+      ["RADIO","Đài phát thanh","Listen to the radio.","Nghe đài phát thanh."],
+      ["RAFT","Chiếc bè","Float on a wooden raft.","Trôi trên chiếc bè gỗ."],
+      ["RAG","Giẻ lau","Wipe with a clean rag.","Lau bằng giẻ sạch."],
+      ["RAIL","Thanh ray","Trains run on rails.","Tàu chạy trên đường ray."],
+      ["RAISE","Giơ lên / Nuôi","Raise your hand up.","Giơ tay của bạn lên."],
+      ["RAKE","Cái cào","Rake the dry leaves.","Cào những chiếc lá khô."],
+      ["RANCH","Trang trại","Horses on the ranch.","Ngựa ở trang trại."],
+      ["RANK","Xếp hạng","Climb to top rank.","Leo lên hạng cao nhất."],
+      ["RARE","Hiếm","A rare blue bird.","Một chú chim xanh quý hiếm."],
+      ["RATE","Tỷ lệ / Đánh giá","Read at a steady rate.","Đọc ở tốc độ ổn định."],
+      ["RAW","Sống / Thô","Fresh raw carrots.","Cà rốt tươi sống."],
+      ["RAY","Tia sáng","A warm ray of sun.","Một tia nắng ấm áp."],
+      ["REACH","Vươn tới","Reach for the star.","Vươn tới ngôi sao."],
+      ["READ","Đọc","Read every single word.","Đọc từng từ một."],
+      ["READY","Sẵn sàng","Are you ready now?","Bạn đã sẵn sàng chưa?"],
+      ["REAL","Thật","A real friend helps.","Người bạn thật luôn giúp đỡ."],
+      ["REAP","Gặt hái","Reap what you sow.","Gieo gì gặt nấy."],
+      ["REED","Cây sậy","Tall river reeds.","Những cây sậy cao ven sông."],
+      ["REEF","Rạn san hô","Fish near the reef.","Cá bơi gần rạn san hô."],
+      ["REEL","Cuộn dây","Wind the fishing reel.","Cuộn dây câu cá."],
+      ["RENT","Tiền thuê","Pay monthly rent.","Trả tiền thuê hàng tháng."],
+      ["REST","Nghỉ ngơi","Rest after hard work.","Nghỉ ngơi sau khi làm việc."],
+      ["RIB","Xương sườn","Protect your ribs.","Bảo vệ xương sườn."],
+      ["RICH","Giàu có","Rich in vitamins.","Giàu vitamin."],
+      ["RIDE","Cưỡi / Đi xe","Ride a fast bike.","Đạp một chiếc xe nhanh."],
+      ["RIDGE","Sống núi","Walk along the ridge.","Đi dọc theo sống núi."],
+      ["RIGHT","Đúng / Bên phải","Pick the right card.","Chọn đúng tấm thẻ."],
+      ["RIM","Vành / Mép","Fill to the rim.","Rót đầy đến mép."],
+      ["RINK","Sân trượt băng","Skate on the rink.","Trượt băng trên sân."],
+      ["RIPE","Chín","A ripe sweet mango.","Một quả xoài chín ngọt."],
+      ["RISE","Mọc / Tăng","The sun rises early.","Mặt trời mọc sớm."],
+      ["RISK","Rủi ro","Avoid silly risks.","Tránh rủi ro ngớ ngẩn."],
+      ["ROAM","Đi lang thang","Deer roam freely.","Nai đi lang thang tự do."],
+      ["ROAR","Gầm","Lions roar loudly.","Sư tử gầm rất to."],
+      ["ROAST","Nướng quay","Roast sweet corn.","Nướng ngô ngọt."],
+      ["ROBE","Áo choàng","A warm bath robe.","Một chiếc áo choàng tắm ấm."],
+      ["ROBIN","Chim cổ đỏ","A tiny robin sings.","Chú chim cổ đỏ hót."],
+      ["ROLE","Vai trò","Play your role well.","Làm tốt vai trò của bạn."],
+      ["ROLL","Lăn / Cuộn","Roll the paper up.","Cuộn tờ giấy lại."],
+      ["ROOT","Rễ cây","Deep strong roots.","Những bộ rễ sâu chắc."],
+      ["ROUND","Tròn / Vòng","A fun game round.","Một vòng chơi vui."],
+      ["ROW","Hàng / Chèo","Row the small boat.","Chèo con thuyền nhỏ."],
+      ["RUB","Chà xát","Rub your hands warm.","Xoa hai tay cho ấm."],
+      ["RUG","Thảm nhỏ","A cozy woven rug.","Một tấm thảm dệt ấm cúng."],
+      ["RULE","Quy tắc","Follow the game rule.","Tuân thủ quy tắc trò chơi."],
+      ["RUN","Chạy","Jerry runs fast.","Jerry chạy nhanh."],
+      ["RUSH","Vội vàng","Morning traffic rush.","Cảnh vội vã buổi sáng."],
+      ["RUST","Gỉ sắt","Keep tools from rust.","Giữ dụng cụ khỏi gỉ."],
+      ["SACK","Bao tải","A sack of rice.","Một bao gạo."],
+      ["SAFE","An toàn","Stay safe at home.","Ở nhà an toàn."],
+      ["SAIL","Cánh buồm","Raise the white sail.","Kéo cánh buồm trắng lên."],
+      ["SALE","Giảm giá","Big weekend sale.","Giảm giá lớn cuối tuần."],
+      ["SAME","Giống nhau","The same exact word.","Chính xác cùng một từ."],
+      ["SAVE","Lưu / Tiết kiệm","Save your high score.","Lưu điểm cao của bạn."],
+      ["SAW","Cái cưa / Đã thấy","I saw a blue bird.","Tôi đã thấy một con chim xanh."],
+      ["SAY","Nói","Say the word aloud.","Đọc to từ đó lên."],
+      ["SCALE","Cân / Thang đo","Check the scale.","Kiểm tra cái cân."],
+      ["SCARF","Khăn quàng","A red wool scarf.","Một chiếc khăn len đỏ."],
+      ["SCENE","Cảnh tượng","A bright happy scene.","Một cảnh tươi sáng vui vẻ."],
+      ["SCORE","Điểm số","Beat your best score.","Vượt qua điểm cao nhất của bạn."],
+      ["SCREW","Ốc vít","Turn the small screw.","Vặn con ốc nhỏ."],
+      ["SEAL","Hải cẩu / Niêm phong","A cute swimming seal.","Một chú hải cẩu dễ thương đang bơi."],
+      ["SEAM","Đường may","A neat strong seam.","Một đường may gọn chắc."],
+      ["SEAT","Chỗ ngồi","Take your front seat.","Ngồi vào ghế trước."],
+      ["SEEK","Tìm kiếm","Play hide and seek.","Chơi trốn tìm."],
+      ["SEEM","Dường như","You seem very happy.","Bạn trông rất vui."],
+      ["SELF","Bản thân","Believe in yourself.","Tin vào bản thân bạn."],
+      ["SELL","Bán","Sell fresh apples.","Bán táo tươi."],
+      ["SEND","Gửi","Send a nice card.","Gửi một tấm thiệp đẹp."],
+      ["SENSE","Giác quan / Ý nghĩa","Make clear sense.","Có ý nghĩa rõ ràng."],
+      ["SERVE","Phục vụ","Serve warm soup.","Phục vụ súp nóng."],
+      ["SET","Đặt / Bộ","A new chess set.","Một bộ cờ vua mới."],
+      ["SEVEN","Số bảy","Seven rainbow colors.","Bảy màu cầu vồng."],
+      ["SEW","Khâu vá","Sew a loose button.","Khâu lại chiếc cúc áo."],
+      ["SHADE","Bóng râm","Cool tree shade.","Bóng cây mát."],
+      ["SHAKE","Lắc / Bắt tay","Shake hands warmly.","Bắt tay ấm áp."],
+      ["SHAPE","Hình dạng","Draw a star shape.","Vẽ một hình ngôi sao."],
+      ["SHARE","Chia sẻ","Share your toys.","Chia sẻ đồ chơi của bạn."],
+      ["SHARK","Cá mập","A fast ocean shark.","Một con cá mập đại dương nhanh."],
+      ["SHARP","Sắc bén","A sharp pencil tip.","Đầu bút chì nhọn."],
+      ["SHAWL","Khăn choàng","A light silk shawl.","Một chiếc khăn choàng lụa nhẹ."],
+      ["SHED","Nhà kho nhỏ","Tools in the shed.","Dụng cụ trong nhà kho."],
+      ["SHEET","Tờ giấy","A clean white sheet.","Một tờ giấy trắng sạch."],
+      ["SHELF","Cái kệ","Books on the shelf.","Sách trên kệ."],
+      ["SHINE","Tỏa sáng","Stars shine brightly.","Các vì sao tỏa sáng rực rỡ."],
+      ["SHOCK","Cú sốc / Ngạc nhiên","A funny surprise shock.","Một sự ngạc nhiên hài hước."],
+      ["SHOOT","Bắn / Đá bóng","Shoot the ball in.","Sút bóng vào."],
+      ["SHORE","Bờ biển","Walk by the shore.","Đi dạo ven bờ biển."],
+      ["SHORT","Ngắn","A short fun story.","Một câu chuyện ngắn vui."],
+      ["SHOUT","Hét lên","Shout with pure joy.","Hét lên vì sung sướng."],
+      ["SHOW","Trình diễn","Show your best work.","Thể hiện bài làm tốt nhất."],
+      ["SHUT","Đóng lại","Shut the side gate.","Đóng cổng bên lại."],
+      ["SICK","Bị ốm","Rest when feeling sick.","Nghỉ ngơi khi thấy ốm."],
+      ["SIDE","Phía / Bên","Left and right side.","Bên trái và bên phải."],
+      ["SIGH","Thở dài","A soft happy sigh.","Một tiếng thở nhẹ nhàng."],
+      ["SIGHT","Tầm nhìn / Cảnh đẹp","A lovely sea sight.","Một cảnh biển đẹp."],
+      ["SIGN","Biển báo / Ký","Read the road sign.","Đọc biển báo đường."],
+      ["SILK","Lụa","Smooth blue silk.","Lụa xanh mịn."],
+      ["SILLY","Ngớ ngẩn / Vui","A silly cat face.","Khuôn mặt mèo ngộ nghĩnh."],
+      ["SING","Hát","Sing a happy song.","Hát một bài hát vui."],
+      ["SINK","Chìm / Bồn rửa","Wash at the sink.","Rửa ở bồn rửa."],
+      ["SIT","Ngồi","Sit straight please.","Hãy ngồi thẳng lưng."],
+      ["SIX","Số sáu","Count up to six.","Đếm đến sáu."],
+      ["SIZE","Kích cỡ","Pick the right size.","Chọn đúng kích cỡ."],
+      ["SKILL","Kỹ năng","Build your English skill.","Xây dựng kỹ năng tiếng Anh."],
+      ["SKIN","Làn da","Soft healthy skin.","Làn da khỏe mạnh."],
+      ["SKIP","Nhảy qua","Skip with a rope.","Nhảy dây."],
+      ["SLAB","Tấm đá / Khối","A smooth stone slab.","Một tấm đá phẳng."],
+      ["SLAM","Đóng sầm","Do not slam doors.","Đừng đóng sầm cửa."],
+      ["SLAP","Vỗ nhẹ","A playful high slap.","Một cái đập tay vui."],
+      ["SLED","Xe trượt tuyết","Ride a wooden sled.","Cưỡi xe trượt tuyết gỗ."],
+      ["SLEEP","Ngủ","Sleep eight hours.","Ngủ đủ tám tiếng."],
+      ["SLICE","Lát cắt","A slice of cheese.","Một lát phô mai."],
+      ["SLIDE","Cầu trượt / Trượt","Slide down gently.","Trượt xuống nhẹ nhàng."],
+      ["SLIM","Mảnh mai","A slim tall tree.","Một cái cây cao mảnh."],
+      ["SLIP","Trượt chân","Watch out, do not slip.","Cẩn thận kẻo trượt chân."],
+      ["SLOW","Chậm","The turtle is slow.","Con rùa đi chậm."],
+      ["SMILE","Mỉm cười","Always keep a smile.","Hãy luôn giữ nụ cười."],
+      ["SMOKE","Khói","Clear the room smoke.","Làm tan khói trong phòng."],
+      ["SNAIL","Ốc sên","A slow little snail.","Một chú ốc sên chậm chạp."],
+      ["SNAKE","Con rắn","A green garden snake.","Một con rắn xanh trong vườn."],
+      ["SNAP","Chụp ảnh / Bẻ","Snap a quick photo.","Chụp một bức ảnh nhanh."],
+      ["SOAK","Ngâm","Soak the beans first.","Ngâm đậu trước."],
+      ["SOAR","Bay vút lên","Eagles soar high.","Đại bàng bay vút lên cao."],
+      ["SOFT","Mềm mại","A soft pillow.","Một chiếc gối mềm."],
+      ["SOIL","Đất trồng","Rich dark garden soil.","Đất vườn màu mỡ."],
+      ["SOLAR","Mặt trời","Solar panel energy.","Năng lượng pin mặt trời."],
+      ["SOLVE","Giải quyết","Solve the fun puzzle.","Giải câu đố vui."],
+      ["SOME","Một vài","Learn some new words.","Học một vài từ mới."],
+      ["SOON","Sớm / Sắp sửa","See you very soon.","Hẹn gặp lại bạn sớm."],
+      ["SORE","Đau nhức","Rest a sore foot.","Nghỉ ngơi khi đau chân."],
+      ["SORT","Phân loại","Sort the cards neatly.","Sắp xếp các thẻ gọn gàng."],
+      ["SOUL","Tâm hồn","A kind gentle soul.","Một tâm hồn dịu dàng tốt bụng."],
+      ["SOUND","Âm thanh","Turn on the sound.","Hãy bật âm thanh lên."],
+      ["SOUR","Chua","A sour yellow lemon.","Một quả chanh vàng chua."],
+      ["SOUTH","Hướng Nam","Fly south in winter.","Bay về phương Nam mùa đông."],
+      ["SPACE","Không gian","Stars in outer space.","Các vì sao ngoài không gian."],
+      ["SPADE","Cái xẻng","Dig with a spade.","Đào bằng cái xẻng."],
+      ["SPAN","Khoảng","A wide bridge span.","Một nhịp cầu rộng."],
+      ["SPARK","Tia lửa","A tiny bright spark.","Một tia sáng nhỏ lấp lánh."],
+      ["SPEAK","Nói chuyện","Speak clearly slowly.","Nói rõ ràng và chậm rãi."],
+      ["SPEAR","Cái giáo","A museum spear.","Một cây giáo trong bảo tàng."],
+      ["SPEED","Tốc độ","Run at full speed.","Chạy hết tốc độ."],
+      ["SPELL","Đánh vần","Spell the word right.","Đánh vần đúng từ."],
+      ["SPICE","Gia vị","Add a mild spice.","Thêm một chút gia vị."],
+      ["SPIN","Quay tròn","Spin the bright top.","Quay con quay sáng."],
+      ["SPOT","Vết / Điểm","A sunny grass spot.","Một bãi cỏ đầy nắng."],
+      ["SPRAY","Xịt","Spray water on plants.","Xịt nước cho cây."],
+      ["STAG","Hươu đực","A proud forest stag.","Một con hươu rừng oai vệ."],
+      ["STAGE","Sân khấu","Stand on the stage.","Đứng trên sân khấu."],
+      ["STAIR","Cầu thang","Climb the wood stair.","Đi lên cầu thang gỗ."],
+      ["STAMP","Con tem","Put on a blue stamp.","Dán một con tem xanh."],
+      ["STAND","Đứng","Stand up straight.","Hãy đứng thẳng dậy."],
+      ["START","Bắt đầu","Press start to play.","Nhấn bắt đầu để chơi."],
+      ["STATE","Trạng thái","A calm happy state.","Một trạng thái vui vẻ bình tĩnh."],
+      ["STAY","Ở lại","Stay for a while.","Ở lại một lát."],
+      ["STEAM","Hơi nước","Hot white tea steam.","Hơi nước trà nóng."],
+      ["STEEL","Thép","Strong steel bridge.","Cây cầu thép chắc chắn."],
+      ["STEEP","Dốc","A steep green hill.","Một ngọn đồi xanh dốc."],
+      ["STEM","Thân cây","A green flower stem.","Một cuống hoa xanh."],
+      ["STEP","Bước đi","Take one step forward.","Bước một bước về trước."],
+      ["STEW","Món hầm","Hot beef stew.","Món bò hầm nóng."],
+      ["STICK","Cây gậy / Dán","A short wooden stick.","Một chiếc gậy gỗ ngắn."],
+      ["STILL","Vẫn / Yên lặng","Keep still a moment.","Giữ yên một chút."],
+      ["STING","Chích / Đốt","Bees can sting.","Ong có thể chích."],
+      ["STIR","Khuấy","Stir the sweet tea.","Khuấy ly trà ngọt."],
+      ["STOCK","Kho hàng","Items are in stock.","Hàng còn trong kho."],
+      ["STOP","Dừng lại","Stop at red light.","Dừng lại khi đèn đỏ."],
+      ["STORE","Cửa hàng","Visit the book store.","Ghé thăm cửa hàng sách."],
+      ["STORY","Câu chuyện","Read a bedtime story.","Đọc truyện trước khi ngủ."],
+      ["STOVE","Cái bếp","Soup on the stove.","Nồi súp trên bếp."],
+      ["STRAP","Dây đeo","Fix the bag strap.","Chỉnh lại dây đeo túi."],
+      ["STRAW","Ống hút / Rơm","Drink with a straw.","Uống bằng ống hút."],
+      ["STRIP","Dải","A bright paper strip.","Một dải giấy sáng."],
+      ["STUDY","Học tập","Study English daily.","Học tiếng Anh mỗi ngày."],
+      ["STYLE","Phong cách","A neat clean style.","Một phong cách gọn gàng."],
+      ["SUIT","Bộ đồ","A neat dark suit.","Một bộ đồ tối màu gọn."],
+      ["SUNNY","Có nắng","A bright sunny day.","Một ngày nắng đẹp."],
+      ["SURE","Chắc chắn","Are you quite sure?","Bạn có chắc chắn không?"],
+      ["SURF","Lướt sóng","Surf on blue waves.","Lướt trên sóng xanh."],
+      ["SWAMP","Đầm lầy","Frogs live in swamp.","Ếch sống ở đầm lầy."],
+      ["SWEEP","Quét","Sweep the clean yard.","Quét cái sân sạch."],
+      ["SWEET","Ngọt ngào","Sweet honey taste.","Vị mật ong ngọt ngào."],
+      ["SWIFT","Nhanh nhẹn","A swift little bird.","Một chú chim nhỏ nhanh nhẹn."],
+      ["SWIM","Bơi","Swim across the pool.","Bơi qua hồ bơi."],
+      ["SWING","Đu quay","Swing in the park.","Chơi xích đu trong công viên."],
+      ["SWORD","Thanh kiếm","A toy wooden sword.","Một thanh kiếm gỗ đồ chơi."],
+      ["SYRUP","Si-rô","Sweet maple syrup.","Si-rô cây phong ngọt."],
+      ["TACK","Đinh ghim","Pin with a brass tack.","Ghim bằng đinh đồng."],
+      ["TAG","Thẻ tên","Read the name tag.","Đọc thẻ tên."],
+      ["TAKE","Lấy","Take the letter card.","Lấy tấm thẻ chữ."],
+      ["TALE","Truyện kể","A fun fairy tale.","Một truyện cổ tích vui."],
+      ["TALK","Nói chuyện","Talk with your friend.","Nói chuyện với bạn."],
+      ["TALL","Cao","A tall green tree.","Một cái cây xanh cao."],
+      ["TAME","Thuần hóa","A tame little bird.","Một chú chim nhỏ hiền."],
+      ["TANK","Bể chứa","A clear fish tank.","Một bể cá trong."],
+      ["TAPE","Băng keo","Stick with clear tape.","Dán bằng băng keo trong."],
+      ["TASK","Nhiệm vụ","Finish your task.","Hoàn thành nhiệm vụ của bạn."],
+      ["TASTE","Nếm","Taste the sweet fruit.","Nếm thử trái cây ngọt."],
+      ["TAX","Thuế","Learn about tax.","Tìm hiểu về thuế."],
+      ["TEAM","Đội nhóm","Win as a team.","Chiến thắng cùng cả đội."],
+      ["TEAR","Nước mắt / Xé","Do not tear the page.","Đừng xé trang sách."],
+      ["TELL","Kể / Bảo","Tell me a story.","Hãy kể tôi nghe một câu chuyện."],
+      ["TEN","Số mười","Count up to ten.","Đếm đến mười."],
+      ["TERM","Học kỳ / Thuật ngữ","A new school term.","Một học kỳ mới."],
+      ["TEST","Bài kiểm tra","Pass the word test.","Vượt qua bài kiểm tra từ."],
+      ["TEXT","Văn bản","Read the short text.","Đọc đoạn văn ngắn."],
+      ["THANK","Cảm ơn","Thank you very much.","Cảm ơn bạn rất nhiều."],
+      ["THAW","Rã đông","Snow starts to thaw.","Tuyết bắt đầu tan."],
+      ["THEME","Chủ đề","A fun game theme.","Một chủ đề trò chơi vui."],
+      ["THICK","Dày","A thick story book.","Một quyển sách dày."],
+      ["THIN","Mỏng","A thin paper sheet.","Một tờ giấy mỏng."],
+      ["THING","Đồ vật","Tidy every thing up.","Dọn dẹp mọi thứ gọn gàng."],
+      ["THINK","Suy nghĩ","Think before you click.","Suy nghĩ trước khi bấm."],
+      ["THREE","Số ba","Three little letters.","Ba chữ cái nhỏ."],
+      ["THROW","Ném","Throw the ball far.","Ném quả bóng thật xa."],
+      ["THUMB","Ngón cái","Give a thumbs up.","Giơ ngón cái ủng hộ."],
+      ["TIDE","Thủy triều","High ocean tide.","Thủy triều đại dương cao."],
+      ["TIDY","Ngăn nắp","Keep your desk tidy.","Giữ bàn học ngăn nắp."],
+      ["TIE","Cà vạt / Buộc","Tie a neat bow.","Thắt một chiếc nơ gọn."],
+      ["TILE","Viên gạch","Clean kitchen tiles.","Lau sạch gạch bếp."],
+      ["TILT","Nghiêng","Tilt the cup slightly.","Hơi nghiêng cái cốc."],
+      ["TIN","Hộp thiếc","A small cookie tin.","Một hộp bánh quy thiếc nhỏ."],
+      ["TINY","Nhỏ bé","A tiny brown mouse.","Một chú chuột nâu nhỏ bé."],
+      ["TIP","Mẹo / Đầu nhọn","A helpful study tip.","Một mẹo học tập hữu ích."],
+      ["TIRE","Lốp xe / Mệt","Pump the bike tire.","Bơm lốp xe đạp."],
+      ["TITLE","Tiêu đề","Read the page title.","Đọc tiêu đề trang."],
+      ["TOAD","Con cóc","A brown garden toad.","Một con cóc nâu trong vườn."],
+      ["TODAY","Hôm nay","Practice English today.","Hôm nay hãy luyện tiếng Anh."],
+      ["TOMB","Ngôi mộ cổ","Visit an old tomb.","Thăm một lăng mộ cổ."],
+      ["TONE","Giọng điệu / Âm","A soft musical tone.","Một âm nhạc êm dịu."],
+      ["TOOL","Công cụ","A handy learning tool.","Một công cụ học tập tiện ích."],
+      ["TOP","Đỉnh / Con quay","Reach the very top.","Lên đến đỉnh cao nhất."],
+      ["TORCH","Đuốc / Đèn pin","Shine a bright torch.","Soi một chiếc đèn pin sáng."],
+      ["TORN","Bị rách","Fix a torn sleeve.","Khâu lại tay áo rách."],
+      ["TOSS","Tung nhẹ","Toss a shiny coin.","Tung một đồng xu sáng."],
+      ["TOTAL","Tổng cộng","Check the total score.","Kiểm tra tổng điểm."],
+      ["TOUCH","Chạm vào","Touch the letter card.","Chạm vào tấm thẻ chữ."],
+      ["TOUR","Chuyến tham quan","Take a city tour.","Đi tham quan thành phố."],
+      ["TRACE","Đồ theo nét","Trace the big letters.","Đồ theo các chữ cái lớn."],
+      ["TRACK","Đường chạy","Run on the track.","Chạy trên đường chạy."],
+      ["TRADE","Trao đổi","Trade story books.","Trao đổi sách truyện."],
+      ["TRAIL","Đường mòn","Follow the forest trail.","Đi theo đường mòn rừng."],
+      ["TRAP","Cái bẫy","Jerry avoids the trap.","Jerry tránh được cái bẫy."],
+      ["TRAY","Cái khay","A clean tea tray.","Một khay trà sạch."],
+      ["TREAT","Món quà nhỏ","A sweet cheese treat.","Một món phô mai ngon."],
+      ["TREND","Xu hướng","A new fun trend.","Một xu hướng vui mới."],
+      ["TRICK","Mẹo / Trò đùa","A clever mouse trick.","Một mẹo thông minh của chuột."],
+      ["TRIM","Cắt tỉa","Trim the green bush.","Cắt tỉa bụi cây xanh."],
+      ["TRIP","Chuyến đi","A happy summer trip.","Một chuyến đi hè vui."],
+      ["TRUE","Đúng / Sự thật","A true fun story.","Một câu chuyện thật vui."],
+      ["TRUST","Tin tưởng","Trust your own skill.","Tin vào kỹ năng của bạn."],
+      ["TRUTH","Sự thật","Always tell the truth.","Hãy luôn nói sự thật."],
+      ["TUBE","Ống","A paint color tube.","Một tuýp màu vẽ."],
+      ["TUNE","Giai điệu","A cheerful piano tune.","Một giai điệu piano vui."],
+      ["TURN","Lượt / Rẽ","It is your turn now.","Bây giờ đến lượt bạn."],
+      ["TWIG","Cành nhỏ","Birds pick dry twigs.","Chim nhặt cành khô nhỏ."],
+      ["TWIN","Sinh đôi","Two smiling twins.","Hai anh em sinh đôi đang cười."],
+      ["TYPE","Gõ / Loại","Type your answer here.","Gõ câu trả lời của bạn vào đây."],
+      ["UNIT","Đơn vị / Bài học","Finish unit one.","Hoàn thành bài học một."],
+      ["UPON","Ở trên","Once upon a time.","Ngày xửa ngày xưa."],
+      ["URGE","Thúc giục","Urge them to try.","Khuyến khích họ thử."],
+      ["USED","Đã dùng","A gently used book.","Một quyển sách đã dùng còn mới."],
+      ["VAIN","Vô ích","Do not try in vain.","Đừng cố gắng vô ích."],
+      ["VASE","Bình hoa","Flowers in the vase.","Hoa trong chiếc bình."],
+      ["VEIL","Mạng che mặt","A light white veil.","Một tấm voan trắng nhẹ."],
+      ["VERB","Động từ","Run is a verb.","Run là một động từ."],
+      ["VEST","Áo ghi-lê","Wear a warm vest.","Mặc một chiếc áo ghi-lê ấm."],
+      ["VIEW","Tầm nhìn / Cảnh","A clear lake view.","Một góc nhìn hồ nước đẹp."],
+      ["VIVID","Sống động","Bright vivid colors.","Những màu sắc tươi sống động."],
+      ["VOTE","Bầu chọn","Cast a fair vote.","Bỏ phiếu công bằng."],
+      ["VOW","Lời thề","Keep a solemn vow.","Giữ lời hứa trang trọng."],
+      ["WADE","Lội nước","Wade in shallow water.","Lội ở vùng nước nông."],
+      ["WAG","Vẫy đuôi","Dogs wag their tails.","Chó vẫy đuôi."],
+      ["WAIT","Chờ đợi","Wait for your turn.","Chờ đến lượt của bạn."],
+      ["WAKE","Thức dậy","Wake up feeling fresh.","Thức dậy thật sảng khoái."],
+      ["WALK","Đi bộ","Walk in the park.","Đi bộ trong công viên."],
+      ["WAND","Đũa phép","Wave a magic wand.","Vẫy cây đũa phép."],
+      ["WANT","Muốn","I want to learn more.","Tôi muốn học thêm nữa."],
+      ["WARM","Ấm áp","A warm cup of milk.","Một cốc sữa ấm."],
+      ["WASH","Rửa / Giặt","Wash your hands clean.","Hãy rửa tay thật sạch."],
+      ["WASP","Ong bắp cày","Avoid the yellow wasp.","Tránh con ong bắp cày vàng."],
+      ["WATCH","Đồng hồ / Xem","Watch the chase game.","Xem trò rượt đuổi."],
+      ["WAVE","Con sóng / Vẫy tay","Wave hello to friends.","Vẫy tay chào bạn bè."],
+      ["WAY","Con đường / Cách","Find a smart way.","Tìm một cách thông minh."],
+      ["WEAK","Yếu","Not weak at all.","Không hề yếu chút nào."],
+      ["WEAR","Mặc / Đeo","Wear your warm coat.","Mặc áo khoác ấm của bạn."],
+      ["WEB","Mạng nhện / Mạng","Build a web app.","Xây dựng một ứng dụng web."],
+      ["WEEK","Tuần lễ","Seven days a week.","Bảy ngày một tuần."],
+      ["WEEP","Khóc nhẹ","No need to weep.","Không cần phải khóc."],
+      ["WELL","Giếng / Tốt","You did very well.","Bạn làm rất tốt."],
+      ["WEST","Hướng Tây","The sun sets west.","Mặt trời lặn hướng Tây."],
+      ["WET","Ướt","The grass is wet.","Bãi cỏ bị ướt."],
+      ["WHALE","Cá voi","A gentle blue whale.","Một chú cá voi xanh hiền."],
+      ["WHEAT","Lúa mì","Golden wheat field.","Cánh đồng lúa mì vàng."],
+      ["WHEEL","Bánh xe","A round bike wheel.","Một bánh xe đạp tròn."],
+      ["WHITE","Màu trắng","Soft white clouds.","Những đám mây trắng mềm."],
+      ["WIDE","Rộng","A wide blue river.","Một dòng sông xanh rộng."],
+      ["WILD","Hoang dã","Wild forest flowers.","Hoa rừng hoang dã."],
+      ["WILL","Ý chí / Sẽ","Strong will wins all.","Ý chí mạnh mẽ chiến thắng."],
+      ["WIN","Chiến thắng","Win a golden star.","Giành một ngôi sao vàng."],
+      ["WIND","Cơn gió","A cool evening wind.","Một cơn gió tối mát."],
+      ["WING","Đôi cánh","Spread both wings.","Dang rộng đôi cánh."],
+      ["WINK","Nháy mắt","A friendly quick wink.","Một cái nháy mắt thân thiện."],
+      ["WINTER","Mùa đông","Cold snowy winter.","Mùa đông lạnh có tuyết."],
+      ["WIRE","Dây kim loại","Fix the thin wire.","Sửa sợi dây mỏng."],
+      ["WISE","Khôn ngoan","A wise old owl.","Một con cú già khôn ngoan."],
+      ["WISH","Điều ước","Make a happy wish.","Hãy ước một điều ước vui."],
+      ["WOLF","Con sói","A gray forest wolf.","Một con sói xám trong rừng."],
+      ["WOOD","Gỗ","Build with dry wood.","Xây bằng gỗ khô."],
+      ["WOOL","Len","A soft wool hat.","Một chiếc mũ len mềm."],
+      ["WORD","Từ vựng","Spell every word.","Đánh vần từng từ."],
+      ["WORK","Làm việc","Hard work pays off.","Làm việc chăm chỉ sẽ thành công."],
+      ["WORLD","Thế giới","See the big world.","Ngắm nhìn thế giới rộng lớn."],
+      ["WORM","Con giun","A tiny garden worm.","Một con giun nhỏ trong vườn."],
+      ["WRAP","Gói lại","Wrap the gift box.","Gói hộp quà lại."],
+      ["WREN","Chim hồng tước","A tiny wren sings.","Chú chim hồng tước hót."],
+      ["WRIST","Cổ tay","Wear a watch on wrist.","Đeo đồng hồ ở cổ tay."],
+      ["WRITE","Viết","Write clearly neatly.","Viết rõ ràng gọn gàng."],
+      ["YARD","Cái sân","Play in the yard.","Chơi ngoài sân."],
+      ["YARN","Sợi len","A ball of red yarn.","Một cuộn len đỏ."],
+      ["YAWN","Ngáp","A big sleepy yawn.","Một cái ngáp buồn ngủ."],
+      ["YEAR","Năm","A bright new year.","Một năm mới tươi sáng."],
+      ["YELL","Hét to","Do not yell indoors.","Đừng hét to trong nhà."],
+      ["YELLOW","Màu vàng","Bright yellow cheese.","Phô mai màu vàng tươi."],
+      ["YET","Chưa","Not finished yet.","Vẫn chưa xong."],
+      ["YOKE","Ách / Lòng đỏ","An egg yolk.","Một lòng đỏ trứng."],
+      ["YOUNG","Trẻ trung","A young clever mouse.","Một chú chuột trẻ thông minh."],
+      ["ZEBRA","Ngựa vằn","A striped zebra runs.","Một con ngựa vằn chạy."],
+      ["ZERO","Số không","Start from zero.","Bắt đầu từ số không."],
+      ["ZONE","Khu vực","A quiet study zone.","Một khu vực học yên tĩnh."],
+      ["ZOOM","Phóng to","Zoom in to read.","Phóng to để đọc."]
+    ];
+
+
+    EXTRA_WORDS_RAW.forEach(([word, vi, ex, exVi]) => {
+      if (!WORD_BANK.some((item) => item.word === word)) {
+        WORD_BANK.push({ word, vi, ex, exVi });
+      }
+    });
+
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const scorePill = document.getElementById("scorePill");
+    const wordPill = document.getElementById("wordPill");
+    const timerPill = document.getElementById("timerPill");
+    const timeSelect = document.getElementById("timeSelect");
+    const startBtn = document.getElementById("startBtn");
+    const soundBtn = document.getElementById("soundBtn");
+    const meaningBanner = document.getElementById("meaningBanner");
+    const meaningTitle = document.getElementById("meaningTitle");
+    const meaningSub = document.getElementById("meaningSub");
+    const roundModal = document.getElementById("roundModal");
+    const roundSummary = document.getElementById("roundSummary");
+    const replayBtn = document.getElementById("replayBtn");
+
+    let soundEnabled = true;
+    let bgmEnabled = true;
+    let audioCtx = null;
+    let bgmTimer = null;
+    let bgmStep = 0;
+
+    const bgmNotes = [
+      523.25, 659.25, 783.99, 659.25,
+      587.33, 698.46, 880.00, 698.46,
+      523.25, 659.25, 783.99, 1046.50,
+      783.99, 659.25, 587.33, 392.00
+    ];
+
+    function ensureAudioCtx() {
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          audioCtx = new AC();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function playTone(freq, duration = 0.14, type = "triangle", delay = 0, volume = 0.11) {
+      if (!soundEnabled) return;
+      const ctxAudio = ensureAudioCtx();
+      if (!ctxAudio) return;
+      try {
+        const now = ctxAudio.currentTime + delay;
+        const osc = ctxAudio.createOscillator();
+        const gain = ctxAudio.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(volume, now);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+        osc.connect(gain);
+        gain.connect(ctxAudio.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      } catch (_) {}
+    }
+
+    function startBgmLoop() {
+      if (bgmTimer) return;
+      bgmTimer = setInterval(() => {
+        if (!bgmEnabled || !soundEnabled || !state.running) return;
+        if (!audioCtx || audioCtx.state !== "running") return;
+        const freq = bgmNotes[bgmStep % bgmNotes.length];
+        bgmStep++;
+        playTone(freq, 0.28, "sine", 0, 0.026);
+      }, 360);
+    }
+
+    const winNotes = [
+      261.63, 329.63, 392.00, 523.25, 659.25, 783.99, 1046.50,
+      261.63, 329.63, 392.00, 523.25, 659.25, 783.99, 1046.50,
+      261.63, 329.63, 392.00, 523.25, 659.25, 783.99, 1046.50,
+      261.63, 329.63, 392.00, 523.25, 659.25, 783.99, 1046.50,
+      261.63, 329.63, 392.00, 523.25, 659.25, 783.99, 1046.50
+    ];
+    const loseNotes = [
+      523.25, 493.88, 466.16, 440.00, 415.30, 392.00, 369.99,
+      349.23, 329.63, 311.13, 293.66, 277.18, 261.63
+    ];
+
+    let cachedViVoice = null;
+    let cachedEnVoice = null;
+    function getViVoice() {
+      if (cachedViVoice) return cachedViVoice;
+      try {
+        const voices = window.speechSynthesis.getVoices() || [];
+        cachedViVoice = voices.find((v) => v.lang.toLowerCase().startsWith("vi")) || null;
+      } catch (_) {}
+      return cachedViVoice;
+    }
+    function getEnVoice() {
+      if (cachedEnVoice) return cachedEnVoice;
+      try {
+        const voices = window.speechSynthesis.getVoices() || [];
+        cachedEnVoice = voices.find((v) => v.lang.toLowerCase().startsWith("en")) || null;
+      } catch (_) {}
+      return cachedEnVoice;
+    }
+
+    function speakLang(text, lang, rate = 1.0, delayMs = 60) {
+      if (!soundEnabled || !text || !("speechSynthesis" in window)) return;
+      setTimeout(() => {
+        try {
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = lang;
+          u.rate = rate;
+          const voice = lang.startsWith("en") ? getEnVoice() : getViVoice();
+          if (voice) u.voice = voice;
+          window.speechSynthesis.speak(u);
+        } catch (_) {}
+      }, delayMs);
+    }
+
+    function speakVi(text, delayMs = 60) {
+      speakLang(text, "vi-VN", 1.05, delayMs);
+    }
+
+    function speakEn(text, rate = 0.96, delayMs = 60) {
+      speakLang(text, "en-US", rate, delayMs);
+    }
+
+    function speakWordAndExample(entry, isMilestone = false) {
+      if (!soundEnabled || !entry || !("speechSynthesis" in window)) return;
+      try { window.speechSynthesis.cancel(); } catch (_) {}
+      if (isMilestone) {
+        speakVi(`Chúc mừng! Bạn đã đạt ${state.score} điểm! Nghĩa của từ ${entry.word} là ${entry.vi}.`, 80);
+        speakEn(entry.word, 0.92, 1900);
+        if (entry.ex) speakEn(entry.ex, 0.96, 2900);
+      } else {
+        speakEn(entry.word, 0.92, 80);
+        if (entry.ex) speakEn(entry.ex, 0.96, 1050);
+        speakVi(entry.vi, 2350);
+      }
+    }
+
+    function playWinNotes() {
+      winNotes.forEach((n, i) => playTone(n, 0.14, "triangle", i * 0.12));
+    }
+
+    function playLoseNotes() {
+      loseNotes.forEach((n, i) => playTone(n, 0.28, "sine", i * 0.22));
+    }
+
+    const GROUND_Y = 535;
+    let state = {
+      running: true,
+      paused: false,
+      score: 0,
+      wordsDone: 0,
+      timeLeft: 300,
+      duration: 60,
+      wordIndex: 0,
+      currentWord: WORD_BANK[0],
+      slots: [],
+      cards: [],
+      particles: [],
+      fireworks: [],
+      roses: [],
+      fireworkTimer: 0,
+      fireworkSpawnTimer: 0,
+      nextHundredMilestone: 100,
+      nextRoseMilestone: 500,
+      chaseDir: 1,
+      tom: { x: 240, y: GROUND_Y, dir: 1, grabTimer: 0, grabCooldown: 0, missTextTimer: 0 },
+      jerry: {
+        x: 560,
+        y: GROUND_Y,
+        vy: 0,
+        dir: 1,
+        jumping: false,
+        targetCard: null,
+        holdingLetter: null
+      },
+      bannerTimer: 0,
+      hudDirty: false
+    };
+
+    function shuffle(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function pickRandomWordIndex() {
+      if (WORD_BANK.length <= 1) return 0;
+      let idx = Math.floor(Math.random() * WORD_BANK.length);
+      if (idx === state.wordIndex) {
+        idx = (idx + 1 + Math.floor(Math.random() * (WORD_BANK.length - 1))) % WORD_BANK.length;
+      }
+      return idx;
+    }
+
+    function setupWord(idx) {
+      const entry = WORD_BANK[idx % WORD_BANK.length];
+      state.currentWord = entry;
+      const letters = entry.word.split("");
+      state.slots = letters.map((ch) => ({ expected: ch, placed: null }));
+
+      const indexed = letters.map((ch, i) => ({ id: i, letter: ch, collected: false, flyingToSlot: false }));
+      const shuffled = shuffle(indexed);
+      const mid = Math.ceil(shuffled.length / 2);
+      const leftList = shuffled.slice(0, mid);
+      const rightList = shuffled.slice(mid);
+
+      const cards = [];
+      leftList.forEach((item, i) => {
+        cards.push({
+          ...item,
+          side: "left",
+          anchorX: 95 + i * 98,
+          ropeLen: 110 + (i % 2) * 34,
+          x: 95 + i * 98,
+          y: 165 + (i % 2) * 34,
+          w: 64,
+          h: 78,
+          phase: i * 1.1
+        });
+      });
+      rightList.forEach((item, i) => {
+        const ax = canvas.width - 95 - (rightList.length - 1 - i) * 98;
+        cards.push({
+          ...item,
+          side: "right",
+          anchorX: ax,
+          ropeLen: 110 + (i % 2) * 34,
+          x: ax,
+          y: 165 + (i % 2) * 34,
+          w: 64,
+          h: 78,
+          phase: i * 1.3 + 0.5
+        });
+      });
+      state.cards = cards;
+      state.jerry.targetCard = null;
+      state.jerry.holdingLetter = null;
+      state.jerry.jumping = false;
+      state.jerry.y = GROUND_Y;
+      state.jerry.vy = 0;
+    }
+
+    function resetRound() {
+      const dur = Number(timeSelect.value);
+      state.duration = dur;
+      state.timeLeft = dur;
+      state.running = true;
+      state.paused = false;
+      const pauseBtnEl = document.getElementById("pauseBtn");
+      if (pauseBtnEl) pauseBtnEl.textContent = "Tạm dừng";
+      state.score = 0;
+      state.wordsDone = 0;
+      state.wordIndex = pickRandomWordIndex();
+      state.particles = [];
+      state.fireworks = [];
+      state.roses = [];
+      state.fireworkTimer = 0;
+      state.fireworkSpawnTimer = 0;
+      state.nextHundredMilestone = 100;
+      state.nextRoseMilestone = 500;
+      state.bannerTimer = 0;
+      meaningBanner.classList.remove("show");
+      roundModal.classList.remove("show");
+      setupWord(state.wordIndex);
+      updateHud();
+      state.hudDirty = false;
+    }
+
+    function updateHud() {
+      scorePill.textContent = `Điểm: ${state.score}`;
+      wordPill.textContent = `Từ: ${state.wordsDone}`;
+      if (state.duration === 0) {
+        timerPill.textContent = "Thời gian: ∞";
+        timerPill.classList.remove("warn");
+      } else {
+        const s = Math.max(0, Math.ceil(state.timeLeft));
+        timerPill.textContent = `Thời gian: ${s}s`;
+        timerPill.classList.toggle("warn", s <= 5 && state.running);
+      }
+    }
+
+    function spawnBurst(x, y, color, count = 12) {
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+        const spd = 1.5 + Math.random() * 3.5;
+        state.particles.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 1.5,
+          life: 32 + Math.random() * 18,
+          color
+        });
+      }
+    }
+
+    function getNextExpectedSlotIndex() {
+      return state.slots.findIndex((s) => s.placed === null);
+    }
+
+    function handleCanvasClick(evt) {
+      if (!state.running || state.paused) return;
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      const px = (evt.clientX - rect.left) * scaleX;
+      const py = (evt.clientY - rect.top) * scaleY;
+
+      const hit = state.cards.find(
+        (c) => !c.collected &&
+          px >= c.x - c.w / 2 - 8 &&
+          px <= c.x + c.w / 2 + 8 &&
+          py >= c.y - c.h / 2 - 8 &&
+          py <= c.y + c.h / 2 + 8
+      );
+      if (!hit) return;
+
+      const nextIdx = getNextExpectedSlotIndex();
+      if (nextIdx === -1) return;
+      const expected = state.slots[nextIdx].expected;
+
+      if (hit.letter === expected) {
+        state.jerry.targetCard = hit;
+        state.jerry.dir = hit.x >= state.jerry.x ? 1 : -1;
+        requestAnimationFrame(() => playTone(587.33, 0.11, "sine", 0, 0.08));
+      } else {
+        playTone(190, 0.2, "sawtooth");
+        spawnBurst(hit.x, hit.y, "#ef4444", 8);
+      }
+    }
+
+    function drawBackground(time) {
+      const grad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+      grad.addColorStop(0, "#bae6fd");
+      grad.addColorStop(1, "#fef9c3");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, GROUND_Y);
+
+      ctx.strokeStyle = "#78350f";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(20, 62);
+      ctx.lineTo(canvas.width * 0.42, 62);
+      ctx.moveTo(canvas.width * 0.58, 62);
+      ctx.lineTo(canvas.width - 20, 62);
+      ctx.stroke();
+
+      ctx.fillStyle = "#4ade80";
+      ctx.fillRect(0, GROUND_Y, canvas.width, canvas.height - GROUND_Y);
+      ctx.fillStyle = "#16a34a";
+      ctx.fillRect(0, GROUND_Y, canvas.width, 10);
+
+      const slotW = 68;
+      const gap = 14;
+      const totalW = state.slots.length * slotW + (state.slots.length - 1) * gap;
+      const startX = (canvas.width - totalW) / 2;
+      const slotY = GROUND_Y + 22;
+
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "700 16px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`Ghép từ: ${state.currentWord.word}`, canvas.width / 2, slotY - 8);
+
+      state.slots.forEach((slot, i) => {
+        const sx = startX + i * (slotW + gap);
+        ctx.fillStyle = slot.placed ? "#fef08a" : "rgba(255,255,255,0.88)";
+        ctx.strokeStyle = "#1e3a8a";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(sx, slotY, slotW, 64, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        if (slot.placed) {
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "800 34px system-ui, sans-serif";
+          ctx.fillText(slot.placed, sx + slotW / 2, slotY + 44);
+        }
+      });
+
+      state.cards.forEach((c) => {
+        if (c.collected) return;
+        const sway = Math.sin(time * 0.003 + c.phase) * 7;
+        c.x = c.anchorX + sway;
+        c.y = 62 + c.ropeLen;
+
+        ctx.strokeStyle = "#92400e";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(c.anchorX, 62);
+        ctx.lineTo(c.x, c.y - c.h / 2);
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        ctx.rotate(sway * 0.012);
+        ctx.fillStyle = "#fffbeb";
+        ctx.strokeStyle = "#b45309";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(-c.w / 2, -c.h / 2, c.w, c.h, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "800 38px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(c.letter, 0, 2);
+        ctx.restore();
+      });
+    }
+
+    function drawJerry(j) {
+      ctx.save();
+      ctx.translate(j.x, j.y);
+      ctx.scale(j.dir, 1);
+
+      const step = Math.sin(performance.now() * 0.015) * 4;
+
+      ctx.strokeStyle = "#1e1b18";
+      ctx.lineWidth = 4.2;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-14, -18);
+      ctx.quadraticCurveTo(-34, -24, -36, -46);
+      ctx.quadraticCurveTo(-38, -60, -26, -68);
+      ctx.stroke();
+      ctx.strokeStyle = "#c97d28";
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      ctx.fillStyle = "#c97d28";
+      ctx.strokeStyle = "#1e1b18";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.ellipse(-9 + step * 0.5, -7, 8, 5, 0, 0, Math.PI * 2);
+      ctx.ellipse(9 - step * 0.5, -7, 8, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#c97d28";
+      ctx.beginPath();
+      ctx.ellipse(0, -24, 16, 20, -0.08, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#f7dfa0";
+      ctx.beginPath();
+      ctx.ellipse(5, -22, 8.5, 13, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#c97d28";
+      ctx.beginPath();
+      ctx.ellipse(3, -52, 18.5, 16, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#c97d28";
+      ctx.beginPath();
+      ctx.arc(-11, -67, 10.5, 0, Math.PI * 2);
+      ctx.arc(17, -66, 11.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#f6b8c4";
+      ctx.beginPath();
+      ctx.arc(-11, -67, 6.2, 0, Math.PI * 2);
+      ctx.arc(17, -66, 7.0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#f7dfa0";
+      ctx.beginPath();
+      ctx.ellipse(13, -46, 11, 8.5, 0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#991b1b";
+      ctx.beginPath();
+      ctx.ellipse(15, -43, 5.5, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.ellipse(8, -55, 4.6, 6.2, 0, 0, Math.PI * 2);
+      ctx.ellipse(16, -55, 4.2, 5.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.arc(9.5, -55, 2.3, 0, Math.PI * 2);
+      ctx.arc(17, -55, 2.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.ellipse(22, -49, 3.2, 2.3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(18, -48); ctx.lineTo(33, -52);
+      ctx.moveTo(18, -46); ctx.lineTo(33, -44);
+      ctx.moveTo(6, -47);  ctx.lineTo(-10, -50);
+      ctx.stroke();
+
+      const cheeseX = 24;
+      const cheeseY = -33;
+      ctx.fillStyle = "#facc15";
+      ctx.strokeStyle = "#1e1b18";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(cheeseX - 11, cheeseY - 11);
+      ctx.lineTo(cheeseX + 12, cheeseY - 6);
+      ctx.lineTo(cheeseX + 12, cheeseY + 13);
+      ctx.lineTo(cheeseX - 11, cheeseY + 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#ca8a04";
+      ctx.beginPath();
+      ctx.arc(cheeseX - 3, cheeseY - 1, 2.6, 0, Math.PI * 2);
+      ctx.arc(cheeseX + 5, cheeseY + 4, 3.1, 0, Math.PI * 2);
+      ctx.arc(cheeseX + 2, cheeseY - 5, 1.9, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "#1e1b18";
+      ctx.lineWidth = 4.2;
+      ctx.beginPath();
+      ctx.moveTo(8, -32); ctx.lineTo(cheeseX - 6, cheeseY - 4);
+      ctx.moveTo(11, -24); ctx.lineTo(cheeseX - 5, cheeseY + 7);
+      ctx.stroke();
+
+      if (j.holdingLetter) {
+        ctx.fillStyle = "#fef08a";
+        ctx.strokeStyle = "#b45309";
+        ctx.lineWidth = 2;
+        ctx.fillRect(10, -96, 26, 28);
+        ctx.strokeRect(10, -96, 26, 28);
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "800 18px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(j.holdingLetter, 23, -75);
+      }
+
+      ctx.restore();
+    }
+
+    function drawTom(t) {
+      ctx.save();
+      ctx.translate(t.x, t.y);
+      ctx.scale(t.dir, 1);
+
+      const grabbing = t.grabTimer > 0;
+
+      ctx.fillStyle = "#7c8796";
+      ctx.strokeStyle = "#111827";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-22, -34);
+      ctx.quadraticCurveTo(-56, -42, -74, -66);
+      ctx.lineTo(-63, -74);
+      ctx.quadraticCurveTo(-45, -56, -18, -48);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.ellipse(-72, -73, 12, 6.5, -0.55, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.ellipse(-18, -10, 17, 10, -0.1, 0, Math.PI * 2);
+      ctx.ellipse(18, -10, 18, 10, 0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#7c8796";
+      ctx.beginPath();
+      ctx.ellipse(0, -60, 29, 47, -0.06, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#cbd5e1";
+      ctx.beginPath();
+      ctx.ellipse(11, -56, 14.5, 31, 0.05, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "#7c8796";
+      ctx.lineWidth = 11;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-14, -84);
+      ctx.quadraticCurveTo(-36, -66, -18, -54);
+      ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      ctx.strokeStyle = "#111827";
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(-16, -54, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = "#7c8796";
+      ctx.lineWidth = 11;
+      ctx.beginPath();
+      if (grabbing) {
+        ctx.moveTo(14, -82);
+        ctx.lineTo(58, -94);
+        ctx.moveTo(14, -66);
+        ctx.lineTo(54, -60);
+      } else {
+        ctx.moveTo(14, -86);
+        ctx.quadraticCurveTo(36, -118, 26, -154);
+      }
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.strokeStyle = "#111827";
+      ctx.lineWidth = 2.6;
+      if (grabbing) {
+        ctx.beginPath();
+        ctx.arc(60, -94, 10.5, 0, Math.PI * 2);
+        ctx.arc(56, -60, 10.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.ellipse(26, -162, 9.5, 8.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.roundRect(22, -186, 8, 22, 4);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = "#7c8796";
+      ctx.beginPath();
+      ctx.ellipse(6, -112, 26, 23, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#7c8796";
+      ctx.beginPath();
+      ctx.moveTo(-12, -126); ctx.lineTo(-24, -158); ctx.lineTo(2, -133); ctx.closePath();
+      ctx.moveTo(12, -129);  ctx.lineTo(28, -164);  ctx.lineTo(26, -126); ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#f4b6c2";
+      ctx.beginPath();
+      ctx.moveTo(15, -132); ctx.lineTo(25, -154); ctx.lineTo(23, -130); ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.ellipse(16, -102, 16, 11, 0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#b91c1c";
+      ctx.beginPath();
+      ctx.ellipse(17, -99, 7.5, 6.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#d9f99d";
+      ctx.beginPath();
+      ctx.ellipse(8, -116, 6.8, 9.2, -0.1, 0, Math.PI * 2);
+      ctx.ellipse(18, -115, 6.2, 8.6, 0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(7.5, -122, 3.2, 12);
+      ctx.fillRect(17.5, -121, 3.0, 11);
+
+      ctx.beginPath();
+      ctx.ellipse(24, -108, 4.2, 2.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#1f2937";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(22, -105); ctx.lineTo(42, -111);
+      ctx.moveTo(22, -103); ctx.lineTo(42, -101);
+      ctx.moveTo(4, -105);  ctx.lineTo(-18, -110);
+      ctx.moveTo(4, -102);  ctx.lineTo(-18, -100);
+      ctx.stroke();
+
+      ctx.restore();
+
+      if (t.missTextTimer > 0) {
+        ctx.fillStyle = "#dc2626";
+        ctx.font = "900 22px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("HỤT!", t.x, t.y - 196);
+      }
+    }
+
+    function updatePhysics(dt) {
+      if (!state.running || state.paused) return;
+
+      if (state.duration > 0) {
+        state.timeLeft -= dt;
+        state.hudDirty = true;
+        if (state.timeLeft <= 0) {
+          state.timeLeft = 0;
+          state.running = false;
+          updateHud();
+          state.hudDirty = false;
+          playLoseNotes();
+          speakVi("Hết giờ rồi, cố gắng lên nhé! Bạn làm rất tốt, thử lại thêm một lượt nữa nào.");
+          roundSummary.textContent = `Bạn ghép được ${state.wordsDone} từ · ${state.score} điểm. Cố gắng lên nhé!`;
+          roundModal.classList.add("show");
+          return;
+        }
+      }
+      if (state.hudDirty) { updateHud(); state.hudDirty = false; }
+
+      if (state.bannerTimer > 0) {
+        state.bannerTimer -= dt;
+        if (state.bannerTimer <= 0) meaningBanner.classList.remove("show");
+      }
+
+      const j = state.jerry;
+      const t = state.tom;
+
+      if (!j.targetCard && !j.jumping) {
+        j.x += state.chaseDir * 215 * dt;
+        j.dir = state.chaseDir;
+        if (j.x > canvas.width - 140) {
+          j.x = canvas.width - 140;
+          state.chaseDir = -1;
+        } else if (j.x < 140) {
+          j.x = 140;
+          state.chaseDir = 1;
+        }
+      } else if (j.targetCard && !j.jumping) {
+        const dx = j.targetCard.x - j.x;
+        if (Math.abs(dx) > 28) {
+          j.dir = dx >= 0 ? 1 : -1;
+          j.x += j.dir * 380 * dt;
+        } else {
+          j.jumping = true;
+          const heightNeeded = Math.max(220, GROUND_Y - j.targetCard.y + 115);
+          j.vy = -Math.sqrt(2 * 1200 * heightNeeded);
+        }
+      }
+
+      if (j.jumping) {
+        j.vy += 1200 * dt;
+        j.y += j.vy * dt;
+        if (j.targetCard) {
+          j.x += (j.targetCard.x - j.x) * Math.min(1, dt * 12);
+        }
+        if (j.targetCard && !j.holdingLetter) {
+          const headY = j.y - 68;
+          const dx = Math.abs(j.x - j.targetCard.x);
+          const dy = Math.abs(headY - j.targetCard.y);
+          if (dx < 58 && (dy < 68 || j.y <= j.targetCard.y + 35)) {
+            j.holdingLetter = j.targetCard.letter;
+            j.targetCard.collected = true;
+            const idx = getNextExpectedSlotIndex();
+            if (idx !== -1) state.slots[idx].placed = j.holdingLetter;
+            spawnBurst(j.targetCard.x, j.targetCard.y, "#facc15", 12);
+          }
+        }
+        if (j.y >= GROUND_Y) {
+          if (j.targetCard && !j.holdingLetter && !j.targetCard.collected) {
+            j.targetCard.collected = true;
+            const idx = getNextExpectedSlotIndex();
+            if (idx !== -1) state.slots[idx].placed = j.targetCard.letter;
+            spawnBurst(j.targetCard.x, j.targetCard.y, "#facc15", 10);
+          }
+          j.y = GROUND_Y;
+          j.vy = 0;
+          j.jumping = false;
+          j.targetCard = null;
+          j.holdingLetter = null;
+          state.hudDirty = true;
+
+          if (state.slots.every((s) => s.placed !== null)) {
+            const completed = state.currentWord;
+            state.wordsDone += 1;
+            state.score += 10;
+            state.hudDirty = true;
+            spawnBurst(canvas.width / 2, GROUND_Y - 120, "#38bdf8", 24);
+            meaningTitle.textContent = `${completed.word} → ${completed.vi}`;
+            meaningSub.innerHTML = `${completed.ex}<br><span style="color:#fde68a;font-size:17px;">(${completed.exVi || ""})</span>`;
+            meaningBanner.classList.add("show");
+            state.bannerTimer = 2.8;
+
+            const hitHundred = state.score >= state.nextHundredMilestone;
+            while (state.score >= state.nextHundredMilestone) {
+              state.nextHundredMilestone += 100;
+            }
+            const hitRose = state.score >= state.nextRoseMilestone;
+            while (state.score >= state.nextRoseMilestone) {
+              state.nextRoseMilestone += 500;
+            }
+
+            if (hitRose) {
+              for (let r = 0; r < 45; r++) {
+                state.roses.push({
+                  x: Math.random() * canvas.width,
+                  y: -20 - Math.random() * 260,
+                  vy: 1.4 + Math.random() * 2.1,
+                  vx: -0.8 + Math.random() * 1.6,
+                  rot: Math.random() * Math.PI * 2,
+                  vRot: -0.04 + Math.random() * 0.08,
+                  size: 11 + Math.random() * 9
+                });
+              }
+            }
+
+            if (hitHundred) {
+              state.fireworkTimer = 5.0;
+              state.fireworkSpawnTimer = 0;
+              playWinNotes();
+              speakWordAndExample(completed, true);
+            } else {
+              playTone(523.25, 0.16, "triangle", 0);
+              playTone(659.25, 0.16, "triangle", 0.09);
+              playTone(783.99, 0.24, "triangle", 0.18);
+              speakWordAndExample(completed, false);
+            }
+
+            state.wordIndex = pickRandomWordIndex();
+            setupWord(state.wordIndex);
+          }
+          if (state.hudDirty) { updateHud(); state.hudDirty = false; }
+        }
+      }
+
+      if (t.grabCooldown > 0) t.grabCooldown -= dt;
+      if (t.grabTimer > 0) t.grabTimer -= dt;
+      if (t.missTextTimer > 0) t.missTextTimer -= dt;
+
+      const CHASE_GAP = 105;
+      const moveDir = j.targetCard ? (j.targetCard.x >= j.x ? 1 : -1) : state.chaseDir;
+      t.dir = moveDir >= 0 ? 1 : -1;
+      const minX = 65;
+      const maxX = canvas.width - 65;
+      const targetX = Math.max(minX, Math.min(maxX, j.x - t.dir * CHASE_GAP));
+      t.x += (targetX - t.x) * Math.min(1, dt * 10.5);
+
+      const distToJerry = Math.abs(j.x - t.x);
+      if (distToJerry <= CHASE_GAP + 30 && t.grabCooldown <= 0) {
+        t.grabTimer = 0.35;
+        t.grabCooldown = 1.35;
+        t.missTextTimer = 0.7;
+        playTone(150, 0.14, "square");
+        spawnBurst(t.x + t.dir * 52, t.y - 72, "#e2e8f0", 7);
+      }
+
+      state.particles = state.particles.filter((p) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.12;
+        p.life -= 1;
+        return p.life > 0;
+      });
+
+      if (state.fireworkTimer > 0) {
+        state.fireworkTimer = Math.max(0, state.fireworkTimer - dt);
+        state.fireworkSpawnTimer -= dt;
+        if (state.fireworkSpawnTimer <= 0) {
+          state.fireworkSpawnTimer = 0.35;
+          const fx = 130 + Math.random() * (canvas.width - 260);
+          const fy = 95 + Math.random() * 220;
+          const palette = ["#f43f5e", "#facc15", "#38bdf8", "#a855f7", "#4ade80", "#fb923c"];
+          const col = palette[Math.floor(Math.random() * palette.length)];
+          for (let k = 0; k < 44; k++) {
+            const ang = (Math.PI * 2 * k) / 44 + Math.random() * 0.08;
+            const spd = 3.2 + Math.random() * 6.5;
+            state.fireworks.push({
+              x: fx, y: fy,
+              px: fx, py: fy,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd,
+              life: 58 + Math.random() * 24,
+              maxLife: 82,
+              radius: 5.5 + Math.random() * 4.5,
+              color: col
+            });
+          }
+        }
+      }
+      state.fireworks = state.fireworks.filter((f) => {
+        f.px = f.x;
+        f.py = f.y;
+        f.x += f.vx;
+        f.y += f.vy;
+        f.vx *= 0.985;
+        f.vy = f.vy * 0.985 + 0.09;
+        f.life -= 1;
+        return f.life > 0;
+      });
+
+      state.roses = state.roses.filter((r) => {
+        r.x += r.vx + Math.sin(r.y * 0.03) * 0.5;
+        r.y += r.vy;
+        r.rot += r.vRot;
+        return r.y < canvas.height + 30;
+      });
+    }
+
+    function drawParticles() {
+      state.particles.forEach((p) => {
+        ctx.globalAlpha = Math.max(0, p.life / 45);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      state.fireworks.forEach((f) => {
+        const alpha = Math.max(0, f.life / (f.maxLife || 70));
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = f.color;
+        ctx.lineWidth = Math.max(2.5, (f.radius || 6) * 0.85);
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(f.px ?? f.x, f.py ?? f.y);
+        ctx.lineTo(f.x, f.y);
+        ctx.stroke();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, (f.radius || 6) * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = f.color;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.radius || 6, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      state.roses.forEach((r) => {
+        ctx.save();
+        ctx.globalAlpha = 0.95;
+        ctx.translate(r.x, r.y);
+        ctx.rotate(r.rot);
+        ctx.fillStyle = "#e11d48";
+        for (let p = 0; p < 5; p++) {
+          ctx.rotate((Math.PI * 2) / 5);
+          ctx.beginPath();
+          ctx.ellipse(0, -r.size * 0.45, r.size * 0.35, r.size * 0.55, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = "#be123c";
+        ctx.beginPath();
+        ctx.arc(0, 0, r.size * 0.25, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      ctx.globalAlpha = 1;
+    }
+
+    let lastTime = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      updatePhysics(dt);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawBackground(now);
+      drawTom(state.tom);
+      drawJerry(state.jerry);
+      drawParticles();
+
+      if (state.paused && state.running) {
+        ctx.save();
+        ctx.fillStyle = "rgba(2, 6, 23, 0.55)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#fde047";
+        ctx.font = "900 46px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("TẠM DỪNG", canvas.width / 2, canvas.height / 2 - 14);
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "600 20px system-ui, sans-serif";
+        ctx.fillText("Bấm Tiếp tục để chơi tiếp", canvas.width / 2, canvas.height / 2 + 32);
+        ctx.restore();
+      }
+
+      requestAnimationFrame(loop);
+    }
+
+    const bgmBtn = document.getElementById("bgmBtn");
+    canvas.addEventListener("pointerdown", (e) => {
+      ensureAudioCtx();
+      startBgmLoop();
+      handleCanvasClick(e);
+    }, { passive: true });
+    startBtn.addEventListener("click", () => {
+      ensureAudioCtx();
+      startBgmLoop();
+      resetRound();
+    });
+    const pauseBtn = document.getElementById("pauseBtn");
+    if (pauseBtn) {
+      pauseBtn.addEventListener("click", () => {
+        if (!state.running) return;
+        state.paused = !state.paused;
+        pauseBtn.textContent = state.paused ? "Tiếp tục" : "Tạm dừng";
+        if (state.paused && "speechSynthesis" in window) {
+          try { window.speechSynthesis.cancel(); } catch (_) {}
+        }
+      });
+    }
+    replayBtn.addEventListener("click", () => {
+      ensureAudioCtx();
+      startBgmLoop();
+      resetRound();
+    });
+    timeSelect.addEventListener("change", resetRound);
+    bgmBtn.addEventListener("click", () => {
+      bgmEnabled = !bgmEnabled;
+      bgmBtn.textContent = `Nhạc nền: ${bgmEnabled ? "BẬT" : "TẮT"}`;
+      if (bgmEnabled) {
+        ensureAudioCtx();
+        startBgmLoop();
+      }
+    });
+    soundBtn.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      soundBtn.textContent = `Âm thanh: ${soundEnabled ? "BẬT" : "TẮT"}`;
+      if (soundEnabled) {
+        ensureAudioCtx();
+        startBgmLoop();
+      }
+    });
+    const readEnBtn = document.getElementById("readEnBtn");
+    if (readEnBtn) {
+      readEnBtn.addEventListener("click", () => {
+        ensureAudioCtx();
+        const target = state.wordsDone > 0 && state.bannerTimer > 0 ? state.currentWord : state.currentWord;
+        speakWordAndExample(target, false);
+      });
+    }
+    const guideBtn = document.getElementById("guideBtn");
+    const guideModal = document.getElementById("guideModal");
+    const closeGuideBtn = document.getElementById("closeGuideBtn");
+    if (guideBtn && guideModal) {
+      guideBtn.addEventListener("click", () => guideModal.classList.add("show"));
+    }
+    if (closeGuideBtn && guideModal) {
+      closeGuideBtn.addEventListener("click", () => guideModal.classList.remove("show"));
+    }
+    if (guideModal) {
+      guideModal.addEventListener("click", (e) => {
+        if (e.target === guideModal) guideModal.classList.remove("show");
+      });
+    }
+
+    state.wordIndex = pickRandomWordIndex();
+    setupWord(state.wordIndex);
+    updateHud();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
